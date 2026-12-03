@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildLibrarySystems, summarizeAvailability, statusClass } from '../src/services/libraries.js';
+import { buildLibrarySystems, summarizeAvailability, statusClass, availabilityPrecheck } from '../src/services/libraries.js';
 import { toIsbn10, calilBookUrl, calilLibraryUrl } from '../src/services/calil.js';
 
 // カーリルの図書館 API の形（必要な項目だけ）
@@ -112,4 +112,11 @@ test('ISBN-10 への変換とカーリルの URL', () => {
   assert.equal(toIsbn10('9791234567896'), null);
   assert.equal(calilBookUrl('9791234567896'), 'https://calil.jp/search?q=9791234567896');
   assert.equal(calilLibraryUrl('Tokyo_Pref', '', '9780306406157'), 'https://calil.jp/book/0306406152');
+});
+
+test('蔵書確認の前: 一覧がなければ取り直し、全部外していれば選んでもらう', () => {
+  assert.equal(availabilityPrecheck({ rawCount: 0, selectedCount: 0 }), 'reload');
+  // 一覧はあるのに利用者が全部外した: 勝手に選び直さない
+  assert.equal(availabilityPrecheck({ rawCount: 193, selectedCount: 0 }), 'choose');
+  assert.equal(availabilityPrecheck({ rawCount: 193, selectedCount: 2 }), 'ok');
 });

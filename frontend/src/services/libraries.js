@@ -66,6 +66,23 @@ export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) =>
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 };
 
+export const MESSAGE_CHOOSE_LIBRARY = '確認する図書館を選んでください。';
+export const MESSAGE_NO_LIBRARIES = '地域の図書館情報が取得できませんでした。ユーザー設定の「居住地」が正しく登録されているか確認してください。';
+export const MESSAGE_STOCK_FAILED = '在庫確認に失敗しました。';
+
+/**
+ * 蔵書確認を押したときに、確認の前にすること。
+ * - 'reload': 図書館の一覧がまだ取れていない。一覧を取り直す
+ * - 'choose': 一覧はあるが、利用者が図書館を全部外した。確認せずに選んでもらう（勝手に選び直さない）
+ * - 'ok': そのまま確認する
+ *
+ * @returns {'reload'|'choose'|'ok'}
+ */
+export const availabilityPrecheck = ({ rawCount, selectedCount }) => {
+  if (selectedCount > 0) return 'ok';
+  return rawCount > 0 ? 'choose' : 'reload';
+};
+
 /** 館の状態の表示の色。 */
 export const statusClass = (status) => {
   if (status === '貸出可') return 'text-green-600 font-bold';

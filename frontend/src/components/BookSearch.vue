@@ -4,7 +4,14 @@ import { getAuth } from 'firebase/auth';
 import { api } from '../services/api';
 import QRCode from 'qrcode';
 import { calilBookUrl } from '../services/calil';
-import { buildLibrarySystems, summarizeAvailability } from '../services/libraries';
+import {
+    buildLibrarySystems,
+    summarizeAvailability,
+    availabilityPrecheck,
+    MESSAGE_CHOOSE_LIBRARY,
+    MESSAGE_NO_LIBRARIES,
+    MESSAGE_STOCK_FAILED,
+} from '../services/libraries';
 
 // 既存の変数...
 const query = ref(''); // 初期値は空にする（onMountedで設定）
@@ -25,6 +32,7 @@ const allLibraries = computed(() => buildLibrarySystems(rawLibraries.value, { in
 const availability = ref(null);
 const checkingStock = ref(false);
 const selectedBook = ref(null);
+const stockMessage = ref(''); // 蔵書確認ができなかったときの画面内のメッセージ（alert は端末で閉じにくい）
 
 // ★追加：図書館設定モーダル用の変数
 const showLibModal = ref(false); // 設定画面の開閉
@@ -220,8 +228,14 @@ const searchBooks = async () => {
 
 // 特定の本の図書館在庫を確認する関数
 const checkAvailability = async (book) => {
-  // ★追加: もし図書館リストがまだ空なら、ここで再取得を試みる（保険）
-  if (myLibraries.value.length === 0) {
+  stockMessage.value = '';
+  const precheck = () => availabilityPrecheck({
+      rawCount: rawLibraries.value.length,
+      selectedCount: myLibraries.value.length,
+  });
+
+  // 図書館の一覧がまだ取れていないときだけ、ここで取り直す
+  if (precheck() === 'reload') {
       console.log("図書館リストが空のため、再取得を試みます...");
       try {
           const auth = getAuth();
@@ -242,9 +256,16 @@ const checkAvailability = async (book) => {
       }
   }
 
-  // それでもダメならアラートを出す
-  if (myLibraries.value.length === 0) {
-    alert("地域の図書館情報が取得できませんでした。\nユーザー設定の「居住地」が正しく登録されているか確認してください。");
+  const next = precheck();
+  // 取り直しても一覧が取れなかった
+  if (next === 'reload') {
+    stockMessage.value = MESSAGE_NO_LIBRARIES;
+    return;
+  }
+  // 一覧はあるのに利用者が全部外した。勝手に選び直さず、図書館の設定を開く
+  if (next === 'choose') {
+    stockMessage.value = MESSAGE_CHOOSE_LIBRARY;
+    showLibModal.value = true;
     return;
   }
 
@@ -269,7 +290,7 @@ const checkAvailability = async (book) => {
 
   } catch (e) {
     console.error(e);
-    alert("在庫確認に失敗しました。");
+    stockMessage.value = MESSAGE_STOCK_FAILED;
   } finally {
     checkingStock.value = false;
   }
@@ -317,6 +338,9 @@ const checkAvailability = async (book) => {
                 設定を変更
             </button>
         </div>
+        <p v-if="stockMessage && !selectedBook && !showLibModal" class="mt-2 p-3 bg-red-50 border-l-4 border-red-400 text-sm text-red-700 rounded" role="alert" data-testid="stock-message">
+            {{ stockMessage }}
+        </p>
     </div>
 
     <div v-if="error" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6" role="alert">
@@ -360,8 +384,11 @@ const checkAvailability = async (book) => {
             </div>
 
             <div class="p-4 border-b bg-white">
-                <input 
-                    v-model="libFilter" 
+                <p v-if="stockMessage && myLibraries.length === 0" class="mb-3 p-3 bg-red-50 border-l-4 border-red-400 text-sm text-red-700 rounded" role="alert">
+                    {{ stockMessage }}
+                </p>
+                <input
+                    v-model="libFilter"
                     type="text" 
                     placeholder="図書館名で絞り込み（例: 長泉、沼津...）" 
                     class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -438,6 +465,9 @@ const checkAvailability = async (book) => {
                     </div>
                 </div>
 
+                    <div v-else-if="stockMessage" class="text-center py-6 text-red-600" role="alert">
+                        <p>{{ stockMessage }}</p>
+                    </div>
                     <div v-else class="text-center py-6 text-gray-500">
                         <p>この地域の図書館には蔵書情報が見つかりませんでした。</p>
                     </div>
