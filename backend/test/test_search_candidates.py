@@ -55,12 +55,13 @@ def test_rakuten_search_books_returns_review(monkeypatch):
 	item = {
 		"title": "テスト本",
 		"author": "著者A",
+		"isbn": "9784000000001",
 		"booksGenreId": "001004008",
 		"itemCaption": "<b>紹介</b>",
 		"reviewAverage": "4.25",
 		"reviewCount": 12,
 	}
-	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": [item, {"title": "レビューなし"}]}))
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": [item, {"title": "レビューなし", "isbn": "9794000000002"}]}))
 
 	books = rakuten_books.rakuten_search_books(["テスト"])
 
@@ -69,6 +70,33 @@ def test_rakuten_search_books_returns_review(monkeypatch):
 	assert books[0]["genre"] == "001004008"
 	assert books[1]["reviewAverage"] is None
 	assert books[1]["reviewCount"] == 0
+
+
+def test_rakuten_search_books_drops_items_without_book_isbn(monkeypatch):
+	"""バーゲン本など、ISBN の欄が 978 / 979 で始まらない商品は候補に入れない。"""
+	items = [
+		{"title": "普通の本", "isbn": "9784101010014"},
+		{"title": "【バーゲン本】猫の本", "isbn": "4528189812345"},
+		{"title": "979の本", "isbn": "9791234567896"},
+		{"title": "ISBNなし"},
+		{"title": "空のISBN", "isbn": ""},
+		{"title": "桁が足りない", "isbn": "978410101"},
+	]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": items}))
+
+	books = rakuten_books.rakuten_search_books(["猫"])
+
+	assert [b["title"] for b in books] == ["普通の本", "979の本"]
+
+
+def test_is_book_isbn():
+	assert rakuten_books.is_book_isbn("9784101010014")
+	assert rakuten_books.is_book_isbn("979-1-234-56789-6")
+	assert not rakuten_books.is_book_isbn("4528189812345")
+	assert not rakuten_books.is_book_isbn("4101010013")  # ISBN-10 は楽天の isbn 欄には来ない
+	assert not rakuten_books.is_book_isbn("978410101001X")
+	assert not rakuten_books.is_book_isbn(None)
+	assert not rakuten_books.is_book_isbn("")
 
 
 # 2. genre_path
@@ -220,7 +248,7 @@ def test_rakuten_calls_are_spaced_by_one_second(monkeypatch, clock):
 
 
 def test_rakuten_retries_once_after_429(monkeypatch, clock):
-	responses = [_HttpResponse(429), _HttpResponse(200, data={"Items": [{"title": "本"}]})]
+	responses = [_HttpResponse(429), _HttpResponse(200, data={"Items": [{"title": "本", "isbn": "9784000000001"}]})]
 	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: responses.pop(0))
 
 	books = rakuten_books.rakuten_search_books(["猫"])

@@ -105,6 +105,16 @@ def genre_path(genre_id: str | None) -> str:
         first_id = first_id[:-3]
     return ""
 
+def is_book_isbn(isbn) -> bool:
+    """書籍の ISBN（978 / 979 で始まる13桁）なら True。
+
+    楽天の検索結果には、バーゲン本などの ISBN の欄に JAN コード（4528… など）が入った商品が混ざる。
+    図書館の蔵書も引けないので、推薦の候補から除く。
+    """
+    digits = str(isbn or "").replace("-", "").strip()
+    return len(digits) == 13 and digits.isdigit() and digits.startswith(("978", "979"))
+
+
 def rakuten_search_books(keywords: list[str], count: int = 10, genre_id: str = "001", orflag: int = 0) -> list[dict]:
     headers = {
         "accessKey": os.getenv("RAKUTEN_ACCESS_KEY"),
@@ -134,6 +144,8 @@ def rakuten_search_books(keywords: list[str], count: int = 10, genre_id: str = "
         publisher = item.get("publisherName")
         published_date = item.get("salesDate")  # YYYY-MM-DD形式
         isbn = item.get("isbn")
+        if not is_book_isbn(isbn):
+            continue
         image_url = item.get("largeImageUrl") # 200x200商品画像
         item_url = item.get("itemUrl")
         genre = item.get("booksGenreId")
