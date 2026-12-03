@@ -5,7 +5,8 @@ Notes/LiVraria/Graph-Redesign を参照。
 
     START ┬→ understand ──────┬→ route ┬→ interview ──────────────────────→ END
           └→ interview_draft ─┘        ├→ search → select ────────────────→ END
-                                       ├→ crd → plan → search → select ───→ END
+                                       ├→ crd ┬→ plan → search → select ──→ END
+                                       │      └→ search → select ────────→ END（手がかり0件）
                                        └→ answer ─────────────────────────→ END
 
 - understand と interview_draft（聞き取りの下書き）は並列に動き、両方が終わってから route で合流する。
@@ -13,7 +14,7 @@ Notes/LiVraria/Graph-Redesign を参照。
 
 - understand / plan / select は構造化出力（pydantic）。interview / answer は文章
 - understand が検索キーワードも作る。レファ協を引くとき（うろ覚えのタイトル、調べ物）だけ、
-  手がかりを見て plan がキーワードを作り直す
+  手がかりを見て plan がキーワードを作り直す。手がかりが0件なら plan を飛ばし、understand のキーワードで検索する
 - route / crd / search はコードだけで動く（挙動を説明でき、再現できる）
 - 失敗したときのやり直しはノード単位で行う。グラフ全体はやり直さない
 - 429 はノードでは握りつぶさず llm_chat_v2 まで上げ、混雑の定型文を返す
@@ -576,7 +577,9 @@ def _make_nodes(options: _Options):
 				hints = crd.search_crd_hints(words, field=field)[:CRD_HINT_LIMIT]
 				if hints:
 					break
-		_trace_step("crd", started, results=[{"name": f"crd ({' -> '.join(searched) or 'skip'})",
+		# 手がかりが0件なら plan を飛ばす（_after_crd）。トレースで分かるように印を付ける
+		next_step = "plan" if hints else "search (plan skipped: no hints)"
+		_trace_step("crd", started, results=[{"name": f"crd ({' -> '.join(searched) or 'skip'}) -> {next_step}",
 		                                      "content": json.dumps(hints, ensure_ascii=False)}])
 		return {"crd_hints": hints, "path": ["crd"]}
 
@@ -603,7 +606,11 @@ def _make_nodes(options: _Options):
 		"""⑤ 楽天を検索して重複を除く（コード）。"""
 		started = datetime.now()
 		exclude = {_book_key(b) for b in state.get("last_picks") or []} if state.get("intent") == "refine" else set()
-		candidates = collect_candidates(state.get("queries") or [], exclude)
+		queries = state.get("queries") or []
+		if not queries:
+			# understand のキーワードが空のまま plan を飛ばしたときなど
+			queries = fallback_queries(normalize_profile(state.get("profile")), state.get("crd_hints") or [])
+		candidates = collect_candidates(queries, exclude)
 		summary = "\n".join(f"{c['candidate_id']}. {_book_label(c)} [{c['source']}]" for c in candidates)
 		_trace_step("search", started, results=[{"name": "search", "content": summary or "(0件)"}])
 		return {"candidates": candidates, "path": ["search"]}
@@ -793,6 +800,11 @@ def _after_route(state: V2State) -> str:
 	return {"search": "search", "crd": "crd", "answer": "answer"}.get(state.get("route"), "interview")
 
 
+def _after_crd(state: V2State) -> str:
+	"""レファ協の手がかりがあれば plan でキーワードを作り直す。0件なら understand のキーワードでそのまま検索する。"""
+	return "plan" if state.get("crd_hints") else "search"
+
+
 def create_graph_v2(options: Optional[_Options] = None):
 	nodes = _make_nodes(options or _Options(None, 0.3))
 	workflow = StateGraph(V2State)
@@ -803,7 +815,7 @@ def create_graph_v2(options: Optional[_Options] = None):
 	workflow.add_edge(START, "interview_draft")
 	workflow.add_edge(["understand", "interview_draft"], "route")
 	workflow.add_conditional_edges("route", _after_route, {"interview": "interview", "search": "search", "crd": "crd", "answer": "answer"})
-	workflow.add_edge("crd", "plan")
+	workflow.add_conditional_edges("crd", _after_crd, {"plan": "plan", "search": "search"})
 	workflow.add_edge("plan", "search")
 	workflow.add_edge("search", "select")
 	workflow.add_edge("interview", END)

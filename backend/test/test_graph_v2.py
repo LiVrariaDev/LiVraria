@@ -702,6 +702,9 @@ def test_crd_is_not_used_unless_research(monkeypatch, rakuten, purpose):
 
 
 def test_plan_failure_uses_profile_keywords(monkeypatch, rakuten):
+	# 手がかりがあるときだけ plan を通るので、1件返す
+	hint = {"question": "q", "keywords": ["天文"], "ndc": [], "process": ""}
+	monkeypatch.setattr(graph_v2.crd, "search_crd_hints", lambda words, limit=5, field="question": [hint])
 	rakuten.results["猫 宇宙"] = [book(1)]
 	fakes = FakeLLMs(
 		UnderstandOutput=[understood("ready", interests=["猫", "宇宙"], purpose="調べ物")],
@@ -709,7 +712,67 @@ def test_plan_failure_uses_profile_keywords(monkeypatch, rakuten):
 		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "a"}])],
 	)
 	_text, _h, books, _e = run(fakes, monkeypatch, "探して", state={})
+	assert ("light", "PlanOutput") in fakes.kinds()
 	assert rakuten.calls[0] == (("猫", "宇宙"), 0)
+	assert books[0]["title"] == "本1"
+
+
+def _crd_turn(monkeypatch, rakuten, hints):
+	"""調べ物のターンを、レファ協が hints を返す状態で流し、トレースも返す。"""
+	clear_data_dir()
+	monkeypatch.setenv("LIVRARIA_DEBUG", "true")
+	trace_store.reset_trace_store()
+	store = DataStore()
+	monkeypatch.setattr(server_module.server, "data_store", store)
+	store.create_user("alice", Personal(name="alice", gender="other", age=20))
+	monkeypatch.setattr(graph_v2.crd, "search_crd_hints", lambda words, limit=5, field="question": list(hints))
+	rakuten.results["戦国 城"] = [book(1)]
+	rakuten.results["城郭"] = [book(2)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ready", [["戦国", "城"]], interests=["戦国", "城"], purpose="調べ物")],
+		PlanOutput=[plan_of(["城郭"])],
+		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "a"}])],
+	)
+	monkeypatch.setattr(llm, "get_llm", fakes.get_llm)
+	try:
+		response = server_module.server.chat_prompt("戦国の城について調べたい", None, str(PROMPT_DEFAULT), "alice")
+		turn = trace_store.get_trace_store().get_turn(response.trace_id)
+	finally:
+		trace_store.reset_trace_store()
+	return fakes, turn
+
+
+def test_crd_without_hints_skips_plan(monkeypatch, rakuten):
+	fakes, turn = _crd_turn(monkeypatch, rakuten, [])
+
+	assert ("light", "PlanOutput") not in fakes.kinds()
+	assert rakuten.calls[0] == (("戦国", "城"), 0)  # understand のキーワードでそのまま検索する
+	assert turn["path"][2:] == ["route", "crd", "search", "select"]
+	crd_step = next(s for s in turn["steps"] if s["node"] == "crd")
+	assert "plan skipped" in crd_step["tool_results"][0]["name"]
+
+
+def test_crd_with_hints_goes_through_plan(monkeypatch, rakuten):
+	hint = {"question": "城の本", "keywords": ["城郭"], "ndc": ["521"], "process": "城郭の事典"}
+	fakes, turn = _crd_turn(monkeypatch, rakuten, [hint])
+
+	assert ("light", "PlanOutput") in fakes.kinds()
+	assert rakuten.calls[0] == (("城郭",), 0)  # plan が作り直したキーワード
+	assert turn["path"][2:] == ["route", "crd", "plan", "search", "select"]
+	crd_step = next(s for s in turn["steps"] if s["node"] == "crd")
+	assert "plan skipped" not in crd_step["tool_results"][0]["name"]
+
+
+def test_search_falls_back_to_profile_when_queries_are_empty(monkeypatch, rakuten):
+	"""understand のキーワードが空で plan も飛ばしたときも、プロフィールから作ったキーワードで検索する。"""
+	rakuten.results["青い鳥"] = [book(1)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("lookup_title", [], mentioned_books=["青い鳥"])],
+		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "a"}])],
+	)
+	_text, _h, books, _e = run(fakes, monkeypatch, "青い鳥の本", state={})
+	assert ("light", "PlanOutput") not in fakes.kinds()
+	assert rakuten.calls[0] == (("青い鳥",), 0)
 	assert books[0]["title"] == "本1"
 
 
