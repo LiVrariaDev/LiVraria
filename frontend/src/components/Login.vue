@@ -133,6 +133,7 @@ import { ref, reactive } from 'vue';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from '../firebaseConfig'; 
 import { api } from '../services/api'; 
+import { authErrorMessage, LOGIN_FAILED } from '../services/authErrors';
 
 const isRegisterMode = ref(false); 
 const isLoading = ref(false);
@@ -181,7 +182,8 @@ const startNfcLogin = async () => {
     } else if (error.status === 403 || error.status === 503) {
       errorMessage.value = 'この端末はNFCログインが許可されていません。管理者に連絡してください。';
     } else {
-      errorMessage.value = `NFCログインエラー: ${error.message}`;
+      // 内部の文は出さず、コンソールにだけ出す（上の console.error）
+      errorMessage.value = LOGIN_FAILED;
     }
   } finally {
     isReadingNfc.value = false;
@@ -233,10 +235,10 @@ const signUp = async () => {
 
   } catch (error) {
     console.error('Registration error:', error);
-    if (error.message.includes('Failed to create user')) {
+    if (String(error?.message || '').includes('Failed to create user')) {
         errorMessage.value = '認証には成功しましたが、プロフィールの保存に失敗しました。';
     } else {
-        errorMessage.value = getFirebaseErrorMessage(error.code);
+        errorMessage.value = authErrorMessage(error);
     }
   } finally {
     isLoading.value = false;
@@ -250,22 +252,13 @@ const signIn = async () => {
     await signInWithEmailAndPassword(auth, email.value, password.value);
     console.log('ログイン完了');
   } catch (error) {
-    errorMessage.value = getFirebaseErrorMessage(error.code);
+    console.error('Login error:', error);
+    errorMessage.value = authErrorMessage(error);
   } finally {
     isLoading.value = false;
   }
 };
 
-const getFirebaseErrorMessage = (errorCode) => {
-  switch (errorCode) {
-    case 'auth/invalid-email': return 'メールアドレスの形式が正しくありません。';
-    case 'auth/user-not-found':
-    case 'auth/wrong-password': return 'メールアドレスまたはパスワードが間違っています。';
-    case 'auth/email-already-in-use': return 'このメールアドレスは既に使用されています。';
-    case 'auth/weak-password': return 'パスワードは6文字以上で入力してください。';
-    default: return `エラーが発生しました。(${errorCode})`;
-  }
-};
 </script>
 
 <style scoped>
