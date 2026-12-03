@@ -492,6 +492,10 @@ def _make_nodes(options: _Options):
 				if intent in ("ask_book", "refine") and not last_picks:
 					intent = "ready" if intent == "refine" else "need_more"
 				profile = normalize_profile(parsed.profile)
+				if intent == "ask_book":
+					# 紹介した本への質問で LLM がその本を「会話に出た本」に足すと、後のうろ覚えのタイトル探しの
+					# 材料に混ざる。紹介した本は last_picks で持っているので、ask_book では前のままにする
+					profile.mentioned_books = list(previous.mentioned_books)
 				queries = clean_queries([q.keywords for q in parsed.queries])
 				if not queries and intent in SEARCH_INTENTS:
 					queries = fallback_queries(profile, [])

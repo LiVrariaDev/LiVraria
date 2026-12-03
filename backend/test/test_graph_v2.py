@@ -302,6 +302,21 @@ def test_ask_book_answers_from_last_picks(monkeypatch, rakuten):
 	assert state["last_picks"] == last  # 答えただけでは選んだ本は変わらない
 
 
+def test_ask_book_does_not_add_picked_book_to_mentioned_books(monkeypatch, rakuten):
+	"""紹介した本への質問で、LLM がその本を mentioned_books に入れても残さない（シナリオ04）。"""
+	last = [dict(book(7), recommendation_reason="静かな話", recommendation_slot="ど真ん中")]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ask_book", interests=["猫"], mentioned_books=["吾輩は猫である", "『本7』"])],
+		text=["猫のお話ですよ。"],
+	)
+	state = {"profile": {"interests": ["猫"], "mentioned_books": ["吾輩は猫である"]}, "last_picks": last}
+
+	run(fakes, monkeypatch, "『本7』は怖い場面がある？", state=state)
+
+	assert state["profile"]["mentioned_books"] == ["吾輩は猫である"]
+	assert state["profile"]["interests"] == ["猫"]  # ほかの項目は今までどおり更新する
+
+
 def test_refine_excludes_previous_picks(monkeypatch, rakuten):
 	rakuten.results["猫"] = [book(1), book(2)]
 	fakes = FakeLLMs(
