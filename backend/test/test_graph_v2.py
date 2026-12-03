@@ -748,9 +748,25 @@ def test_picture_book_only_searches_without_asking(monkeypatch, rakuten):
 	assert state["profile"]["formats"] == ["絵本"]
 
 
+def test_generic_formats_are_dropped(monkeypatch, rakuten):
+	"""「本」「書籍」のような一般的な語は formats に残さず、検索キーワードにも使わない（シナリオ01）。"""
+	assert graph_v2.normalize_profile({"formats": ["本", "エッセイ", "書籍", " 本 ", "図書"]}).formats == ["エッセイ"]
+
+	rakuten.results["疲れ"] = [book(1)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ready", [], mood="疲れ", formats=["本"])],
+		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "a"}])],
+	)
+	state = {}
+	run(fakes, monkeypatch, "疲れたときに読む本ある？", state=state)
+	assert state["profile"]["formats"] == []
+	assert all("本" not in keywords for keywords, _orflag in rakuten.calls)
+
+
 def test_understand_prompt_has_formats():
 	prompt = graph_v2.load_v2_prompt("understand")
 	assert "formats:" in prompt and "形式は interests ではなくここに書く" in prompt
+	assert "一般的な語は形式ではない" in prompt
 
 
 def test_clean_queries():

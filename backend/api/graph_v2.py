@@ -59,6 +59,8 @@ MAX_PICKS = 3
 CRD_HINT_LIMIT = 3
 PROFILE_LIST_LIMIT = 8
 PROFILE_TEXT_LIMIT = 40
+# 形式（formats）として意味のない一般的な語。「本」が入ると、検索キーワードに「本」が混ざるので捨てる
+GENERIC_FORMATS = frozenset({"本", "書籍", "図書", "書物", "ブック", "ほん"})
 
 INTENTS = ("chit_chat", "need_more", "ready", "ask_book", "refine", "lookup_title")
 SEARCH_INTENTS = ("ready", "refine", "lookup_title")
@@ -210,7 +212,7 @@ def normalize_profile(data: Any) -> ReadingProfile:
 		"mood": str(raw.get("mood") or "").strip()[:PROFILE_TEXT_LIMIT],
 		"avoid": _clean_list(raw.get("avoid")),
 		"mentioned_books": _clean_list(raw.get("mentioned_books")),
-		"formats": _clean_list(raw.get("formats")),
+		"formats": [f for f in _clean_list(raw.get("formats")) if f not in GENERIC_FORMATS],
 	}
 	for key in ("purpose", "reader", "level"):
 		value = raw.get(key)
