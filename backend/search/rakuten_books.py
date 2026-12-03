@@ -1,4 +1,5 @@
 from backend import PROJECT_ROOT
+import logging
 import os
 import requests
 import random
@@ -6,6 +7,8 @@ import json
 from pathlib import Path
 
 import pprint
+
+logger = logging.getLogger("uvicorn.error")
 
 # 外部APIが応答しない場合に端末を待たせ続けないためのタイムアウト（秒）
 HTTP_TIMEOUT = 10
@@ -146,8 +149,10 @@ def rakuten_search_info(isbn: str) -> dict:
 
 def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[dict]:
     """
-    【蔵書検索用】
-    - 人気順(sales)で最大30件取得
+    【本の検索画面用】
+    - 楽天ブックス総合検索（BooksTotal）を keyword ＋ 本のジャンル（001）で、売上順（sales）に最大30件取得
+      （以前は書籍検索（BooksBook）の title で引いていたが、書名の一致しか当たらず「猫」で11件、
+      ISBN のない商品を除くと3件しか出なかった。keyword は書名・著者・内容紹介にも当たる）
     - 結果をシャッフルして返す
     - Vueで表示しやすい形式（mediumImageUrlなど）に整形済み
     """
@@ -159,7 +164,8 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
     
     params = {
         "applicationId": os.getenv("RAKUTEN_APP_ID"),
-        "title": keyword_str,    # タイトルや著者名
+        "keyword": keyword_str,  # 書名・著者・内容紹介などに当たる
+        "booksGenreId": "001",   # 本（雑誌・CD などを除く）
         "format": "json",
         "formatVersion": "2",
         "hits": 30,              # 最大30件
@@ -168,10 +174,13 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
     }
 
     try:
-        response = requests.get(RAKUTEN_BOOK_ENDPOINT, headers=headers, params=params, timeout=HTTP_TIMEOUT)
+        response = requests.get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers=headers, params=params, timeout=HTTP_TIMEOUT)
         response.raise_for_status()
-        json_data = response.json().get("Items", [])
-        
+        data = response.json()
+        json_data = data.get("Items", [])
+        # 件数が少ないときに原因を追えるよう、楽天の総件数と返った件数をログに出す
+        logger.info("[Rakuten] book search %r: count=%s items=%d", keyword_str, data.get("count"), len(json_data))
+
         book_list = []
         for item in json_data:
             # 必要な情報を安全に取り出す
