@@ -120,3 +120,52 @@ test('蔵書確認の前: 一覧がなければ取り直し、全部外してい
   assert.equal(availabilityPrecheck({ rawCount: 193, selectedCount: 0 }), 'choose');
   assert.equal(availabilityPrecheck({ rawCount: 193, selectedCount: 2 }), 'ok');
 });
+
+// 12: 実際のカーリルの図書館 API（2026-12-04）で、同じ category の館が並ぶシステムの例
+const realSystem = (systemid, systemname, city, branches) =>
+  branches.map(([category, formal]) => ({ systemid, systemname, city, libkey: formal, formal, category }));
+
+const REAL = [
+  // 「中央」で始まる館を、「清水中央」より先に
+  ...realSystem('Shizuoka_Shizuoka', '静岡県静岡市', '静岡市', [
+    ['BM', '静岡市移動図書館'], ['MEDIUM', '静岡市立北部図書館'], ['MEDIUM', '静岡市立清水中央図書館'],
+    ['MEDIUM', '静岡市立中央図書館'], ['MEDIUM', '静岡市立中央図書館美和分館'],
+  ]),
+  // 「○○市立図書館」そのものを、地区の館より先に
+  ...realSystem('Shizuoka_Numazu', '静岡県沼津市', '沼津市', [
+    ['SMALL', '沼津市今沢地区センター図書室'], ['MEDIUM', '沼津市立戸田図書館'], ['MEDIUM', '沼津市立図書館'],
+  ]),
+  // 自治体名で始まる館
+  ...realSystem('Tokyo_Nerima', '東京都練馬区', '練馬区', [
+    ['MEDIUM', '練馬区立光が丘図書館'], ['MEDIUM', '練馬区立稲荷山図書館'], ['MEDIUM', '練馬区立練馬図書館'],
+  ]),
+  // 「区立」のない館があっても、自治体名を除いて比べる
+  ...realSystem('Tokyo_Koto', '東京都江東区', '江東区', [
+    ['MEDIUM', '江東区有明こども図書館'], ['MEDIUM', '江東区立亀戸図書館'], ['MEDIUM', '江東区立江東図書館'],
+  ]),
+  // 分館は「図書館」で始まっても本館扱いしない
+  ...realSystem('Tokyo_Akishima', '東京都昭島市', '昭島市', [
+    ['MEDIUM', '昭島市立図書館東部分館'], ['MEDIUM', '昭島市民図書館'],
+  ]),
+  // 「本館」を含む館
+  ...realSystem('Hokkaido_Eniwa', '北海道恵庭市', '恵庭市', [
+    ['MEDIUM', '恵庭市立図書館島松分館'], ['MEDIUM', '恵庭市立図書館（恵み野本館）'], ['MEDIUM', '恵庭市立図書館恵庭分館'],
+  ]),
+];
+
+test('代表の館: 実データの例で、本館らしい館が選ばれ、入力の並びに依存しない', () => {
+  const expected = {
+    Shizuoka_Shizuoka: '静岡市立中央図書館',
+    Shizuoka_Numazu: '沼津市立図書館',
+    Tokyo_Nerima: '練馬区立練馬図書館',
+    Tokyo_Koto: '江東区立江東図書館',
+    Tokyo_Akishima: '昭島市民図書館',
+    Hokkaido_Eniwa: '恵庭市立図書館（恵み野本館）',
+  };
+  for (const input of [REAL, [...REAL].reverse()]) {
+    const names = Object.fromEntries(buildLibrarySystems(input).map((s) => [s.systemid, s.name]));
+    assert.deepEqual(names, expected);
+  }
+  const shizuoka = buildLibrarySystems(REAL).find((s) => s.systemid === 'Shizuoka_Shizuoka');
+  assert.equal(shizuoka.label, '静岡県静岡市・ほか 3 館');
+});

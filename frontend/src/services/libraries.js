@@ -14,6 +14,47 @@ export const isUniversitySystem = (lib) =>
 const isSpecialSystem = (lib) =>
   lib.category === 'SPECIAL' || String(lib.systemid || '').startsWith('Special_');
 
+const CATEGORY_RANK = { LARGE: 0, MEDIUM: 1, SMALL: 2 };
+
+/**
+ * 正式名称から「○○市立」などを除いた館の名前。
+ * 「静岡市立中央図書館」→「中央図書館」、「江東区有明こども図書館」→「有明こども図書館」、「沼津市立図書館」→「図書館」
+ */
+const branchName = (lib) => {
+  const formal = String(lib.formal || '');
+  const stripped = formal.replace(/^.*?[都道府県市区町村]立/, '');
+  if (stripped !== formal) return stripped;
+  for (const prefix of [lib.city, lib.pref]) {
+    if (prefix && formal.startsWith(prefix)) return formal.slice(prefix.length);
+  }
+  return formal;
+};
+
+/** 自治体名の語幹（「静岡市」→「静岡」）。 */
+const cityStem = (lib) => String(lib.city || '').replace(/[市区町村]$/, '');
+
+/**
+ * システムの代表の館を選ぶための順位（小さいほど先）。API の並び順には頼らない。
+ * 1. category: LARGE → MEDIUM → SMALL → それ以外
+ * 2. 館の名前が「中央」で始まる → 「中央」を含む → 含まない（「清水中央図書館」より「中央図書館」）
+ * 3. 本館らしい名前: 分館・分室でなく、館の名前が「図書館」で始まるか「本館」を含む（「沼津市立図書館」「恵庭市立図書館（恵み野本館）」）
+ *    → 自治体名（2文字以上）で始まる（練馬区の「練馬図書館」）→ それ以外
+ * 同じならば正式名称の名前順。実際のカーリルのデータ（静岡県・東京都・北海道）で確かめた。
+ */
+const branchRankKey = (lib) => {
+  const name = branchName(lib);
+  const stem = cityStem(lib);
+  let own = 2;
+  const isBranchOffice = /分館|分室/.test(name);
+  if (!isBranchOffice && (name.startsWith('図書館') || name.includes('本館'))) own = 0;
+  else if (stem.length >= 2 && name.startsWith(stem)) own = 1;
+  return [
+    CATEGORY_RANK[lib.category] ?? 3,
+    name.startsWith('中央') ? 0 : name.includes('中央') ? 1 : 2,
+    own,
+  ];
+};
+
 /**
  * カーリルの図書館 API の一覧から、選択肢にするシステムの一覧を作る。
  * - 移動図書館（category === 'BM'）と専門図書館（Special_）は除く
@@ -23,12 +64,15 @@ const isSpecialSystem = (lib) =>
  * @returns {{systemid: string, name: string, systemName: string, branchCount: number, label: string, isUniversity: boolean, libkeys: string[], mobileLibkeys: string[]}[]}
  */
 export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) => {
-  const categoryRank = { LARGE: 0, MEDIUM: 1, SMALL: 2 };
-  const compareBranches = (a, b) =>
-    (categoryRank[a.category] ?? 3) - (categoryRank[b.category] ?? 3) ||
-    Number((b.formal || '').includes('中央')) - Number((a.formal || '').includes('中央')) ||
-    (a.formal || '').localeCompare(b.formal || '', 'ja') ||
-    (a.systemname || '').localeCompare(b.systemname || '', 'ja');
+  const compareBranches = (a, b) => {
+    const ka = branchRankKey(a);
+    const kb = branchRankKey(b);
+    for (let i = 0; i < ka.length; i += 1) {
+      if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    }
+    return (a.formal || '').localeCompare(b.formal || '', 'ja') ||
+      (a.systemname || '').localeCompare(b.systemname || '', 'ja');
+  };
   const systems = new Map();
   for (const lib of Array.isArray(libs) ? libs : []) {
     if (!lib || !lib.systemid || isSpecialSystem(lib)) continue;
