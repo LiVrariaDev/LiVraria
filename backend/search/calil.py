@@ -1,3 +1,4 @@
+import logging
 import os
 import requests
 import time
@@ -12,13 +13,27 @@ HTTP_TIMEOUT = 10
 CALIL_LIBRARY_ENDPOINT = "https://api.calil.jp/library"
 CALIL_BOOK_ENDPOINT = "https://api.calil.jp/check"
 
-# デモ用APIキー
-DEMO_API_KEY = "bc3d19b6abbd0af9a59d1011e3098e51"
+logger = logging.getLogger("uvicorn.error")
+
+MESSAGE_NO_API_KEY = "CALIL_API_KEY is not set (.env): library search and availability check are disabled"
+
+
+def get_calil_api_key() -> str | None:
+    """カーリルのアプリケーションキー。.env に CALIL_API_KEY がなければ、エラーをログに出して None。"""
+    key = (os.getenv("CALIL_API_KEY") or "").strip()
+    if not key:
+        logger.error("[ERROR] %s", MESSAGE_NO_API_KEY)
+        return None
+    return key
+
 
 def search_libraries(pref: str, limit: int = 1) -> list[dict]:
+    api_key = get_calil_api_key()
+    if api_key is None:
+        return []
     headers = {}
     params = {
-        'appkey': os.getenv("CALIL_API_KEY", DEMO_API_KEY),
+        'appkey': api_key,
         'pref': pref,
         'format': 'json',
         'limit': limit,
@@ -35,11 +50,14 @@ def search_libraries(pref: str, limit: int = 1) -> list[dict]:
         return []
 
 def search_books(isbn: str, systemid: str) -> dict:
+    api_key = get_calil_api_key()
+    if api_key is None:
+        return {"error": MESSAGE_NO_API_KEY}
     headers = {}
     clean_systemid = systemid.strip()
 
     params = {
-        'appkey': os.getenv("CALIL_API_KEY", DEMO_API_KEY),
+        'appkey': api_key,
         'isbn': isbn,
         'systemid': clean_systemid,
         'format': 'json',
@@ -67,7 +85,7 @@ def search_books(isbn: str, systemid: str) -> dict:
             time.sleep(2)
             
             polling_params = {
-                'appkey': os.getenv("CALIL_API_KEY", DEMO_API_KEY),
+                'appkey': api_key,
                 'session': json_data.get('session'),
                 'format': 'json',
                 'callback': 'no'
