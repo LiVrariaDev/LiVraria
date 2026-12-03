@@ -275,7 +275,6 @@
                             <div class="flex flex-wrap gap-4 mb-6 text-sm text-slate-500">
                                 <span v-if="bookDetail.publisher" class="bg-slate-100 px-3 py-1 rounded-full">出版社: {{ bookDetail.publisher }}</span>
                                 <span v-if="bookDetail.published_date" class="bg-slate-100 px-3 py-1 rounded-full">発売日: {{ bookDetail.published_date }}</span>
-                                <span v-if="bookDetail.itemPrice" class="bg-slate-100 px-3 py-1 rounded-full">価格: ¥{{ bookDetail.itemPrice.toLocaleString() }}</span>
                             </div>
 
                             <div class="prose prose-slate max-w-none mb-8 flex-1">
