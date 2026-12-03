@@ -16,13 +16,16 @@ const LIBS = [
   { systemid: 'Special_Shizuoka_X', systemname: '専門', libkey: 'X', formal: '専門図書館', category: 'SPECIAL' },
 ];
 
-test('選択肢はシステム単位で、システム名を表示名にする', () => {
+test('選択肢はシステム単位で、代表館の名前と補足を表示する', () => {
   const systems = buildLibrarySystems(LIBS);
   // 並びは localeCompare('ja')（漢字は読みではなく文字コード順になる。今までの一覧と同じ）
   assert.deepEqual(systems.map((s) => s.name), ['沼津市立図書館', '長泉町立図書館']);
   const numazu = systems.find((s) => s.systemid === 'Shizuoka_Numazu');
-  // 先に移動図書館が来ても、システム名で出る
   assert.equal(numazu.name, '沼津市立図書館');
+  assert.equal(numazu.systemName, '沼津市立図書館');
+  assert.equal(numazu.branchCount, 2);
+  assert.equal(numazu.label, '沼津市立図書館・ほか 1 館');
+  assert.equal(systems.find((s) => s.systemid === 'Shizuoka_Nagaizumi').label, '長泉町立図書館');
   assert.deepEqual(numazu.libkeys, ['本館', '戸田']);
   assert.deepEqual(numazu.mobileLibkeys, ['移動']);
 });
@@ -37,8 +40,34 @@ test('大学図書館は切り替えがオンのときだけ出す', () => {
   assert.ok(!buildLibrarySystems(LIBS).some((s) => s.isUniversity));
   const withUniv = buildLibrarySystems(LIBS, { includeUniversity: true });
   const univ = withUniv.find((s) => s.systemid === 'Univ_Shizuoka');
-  assert.equal(univ.name, '静岡大学');
+  assert.equal(univ.name, '静岡大学附属図書館');
   assert.equal(univ.isUniversity, true);
+});
+
+test('代表館は規模、中央、名前の順に選び、入力順に依存しない', () => {
+  const branches = [
+    { systemid: 'X', systemname: '自治体', libkey: '移動', formal: '中央移動図書館', category: 'BM' },
+    { systemid: 'X', systemname: '自治体', libkey: '中', formal: '中央中規模図書館', category: 'MEDIUM' },
+    { systemid: 'X', systemname: '自治体', libkey: '大', formal: '大型図書館', category: 'LARGE' },
+    { systemid: 'X', systemname: '自治体', libkey: '中央B', formal: '中央図書館B', category: 'LARGE' },
+    { systemid: 'X', systemname: '自治体', libkey: '中央A', formal: '中央図書館A', category: 'LARGE' },
+  ];
+  for (const input of [branches, [...branches].reverse()]) {
+    const system = buildLibrarySystems(input)[0];
+    assert.equal(system.name, '中央図書館A');
+    assert.equal(system.branchCount, 4);
+    assert.equal(system.label, '自治体・ほか 3 館');
+  }
+});
+
+test('正式名称がない場合は自治体名、さらにない場合は systemid を使う', () => {
+  const systems = buildLibrarySystems([
+    { systemid: 'X', systemname: '自治体', libkey: 'X', formal: '', category: 'LARGE' },
+    { systemid: 'Y', libkey: 'Y', category: 'LARGE' },
+  ]);
+  assert.equal(systems.find((s) => s.systemid === 'X').name, '自治体');
+  assert.equal(systems.find((s) => s.systemid === 'Y').name, 'Y');
+  assert.equal(systems.find((s) => s.systemid === 'Y').label, '');
 });
 
 test('貸出状況は館ごとに出し、移動図書館の館は除く', () => {

@@ -304,7 +304,7 @@ const checkAvailability = async (book) => {
             <div>
                 <span class="font-bold">検索対象の図書館:</span>
                 <span v-if="myLibraries.length > 0" class="ml-2">
-                    {{ myLibraries[0].formal }} など {{ myLibraries.length }}館
+                    {{ myLibraries[0].name }}<span v-if="myLibraries[0].label" class="text-xs text-gray-500">（{{ myLibraries[0].label }}）</span> など {{ myLibraries.length }}館
                 </span>
                 <span v-else class="ml-2 text-red-500 font-bold">
                     選択されていません
@@ -386,6 +386,7 @@ const checkAvailability = async (book) => {
                     >
                         <span class="text-sm font-medium">
                             {{ lib.name }}
+                            <span v-if="lib.label" class="text-xs text-gray-500">（{{ lib.label }}）</span>
                             <span v-if="lib.isUniversity" class="ml-1 text-xs text-indigo-600">（大学）</span>
                         </span>
                         <span v-if="isSelected(lib)" class="text-blue-600 font-bold">✓</span>

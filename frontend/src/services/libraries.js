@@ -18,11 +18,17 @@ const isSpecialSystem = (lib) =>
  * カーリルの図書館 API の一覧から、選択肢にするシステムの一覧を作る。
  * - 移動図書館（category === 'BM'）と専門図書館（Special_）は除く
  * - 大学図書館（Univ_ / UNIV）は includeUniversity が true のときだけ含める
- * - 表示名はシステム名（systemname）。並びは名前順
+ * - 代表館の正式名称を表示名にする。並びは名前順
  *
- * @returns {{systemid: string, name: string, isUniversity: boolean, libkeys: string[], mobileLibkeys: string[]}[]}
+ * @returns {{systemid: string, name: string, systemName: string, branchCount: number, label: string, isUniversity: boolean, libkeys: string[], mobileLibkeys: string[]}[]}
  */
 export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) => {
+  const categoryRank = { LARGE: 0, MEDIUM: 1, SMALL: 2 };
+  const compareBranches = (a, b) =>
+    (categoryRank[a.category] ?? 3) - (categoryRank[b.category] ?? 3) ||
+    Number((b.formal || '').includes('中央')) - Number((a.formal || '').includes('中央')) ||
+    (a.formal || '').localeCompare(b.formal || '', 'ja') ||
+    (a.systemname || '').localeCompare(b.systemname || '', 'ja');
   const systems = new Map();
   for (const lib of Array.isArray(libs) ? libs : []) {
     if (!lib || !lib.systemid || isSpecialSystem(lib)) continue;
@@ -31,19 +37,32 @@ export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) =>
     if (!system) {
       system = {
         systemid: lib.systemid,
-        name: lib.systemname || lib.formal || lib.systemid,
         isUniversity: isUniversitySystem(lib),
         libkeys: [],
         mobileLibkeys: [],
+        branches: [],
       };
       systems.set(lib.systemid, system);
     }
     const target = lib.category === MOBILE_CATEGORY ? system.mobileLibkeys : system.libkeys;
     if (lib.libkey && !target.includes(lib.libkey)) target.push(lib.libkey);
+    if (lib.category !== MOBILE_CATEGORY) system.branches.push(lib);
   }
   // 移動図書館しかないシステムは選択肢に出さない
   return Array.from(systems.values())
     .filter((s) => s.libkeys.length > 0)
+    .map(({ branches, ...system }) => {
+      const representative = branches.sort(compareBranches)[0];
+      const systemName = representative.systemname || '';
+      const branchCount = system.libkeys.length;
+      return {
+        ...system,
+        name: representative.formal || systemName || system.systemid,
+        systemName,
+        branchCount,
+        label: [systemName, branchCount >= 2 ? `ほか ${branchCount - 1} 館` : ''].filter(Boolean).join('・'),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 };
 
