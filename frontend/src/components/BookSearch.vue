@@ -3,6 +3,7 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { getAuth } from 'firebase/auth';
 import { api } from '../services/api';
 import QRCode from 'qrcode';
+import { calilBookUrl, calilLibraryUrl } from '../services/calil';
 
 // 既存の変数...
 const query = ref(''); // 初期値は空にする（onMountedで設定）
@@ -318,10 +319,16 @@ const checkAvailability = async (book) => {
                     colorClass = 'text-yellow-600';
                 }
 
+                // 図書館名はカーリルの館のページへのリンクにする（カーリル API の利用条件）。
+                // 貸出可の館を優先し、本がなければ本のページへ
+                const libkeyNames = Object.keys(libkeys);
+                const libkey = libkeyNames.find(k => libkeys[k] === '貸出可') || libkeyNames[0] || '';
+
                 statusMap.push({
                     name: lib.formal, // 図書館の正式名称
                     status: statusText,
-                    class: colorClass
+                    class: colorClass,
+                    url: calilLibraryUrl(lib.systemid, libkey, book.isbn)
                 });
             }
         });
@@ -472,7 +479,7 @@ const checkAvailability = async (book) => {
                 <div v-else-if="availability && availability.length > 0" class="space-y-3">
                     <p class="text-sm text-gray-500 mb-2">あなたの地域の図書館状況:</p>
                     <div v-for="(lib, index) in availability" :key="index" class="flex justify-between items-center p-3 bg-gray-50 rounded border border-gray-100">
-                        <span class="font-medium text-gray-700">{{ lib.name }}</span>
+                        <a :href="lib.url" class="font-medium text-blue-700 underline underline-offset-2">{{ lib.name }}</a>
                         <span :class="lib.class">{{ lib.status }}</span>
                     </div>
                 </div>
@@ -480,6 +487,11 @@ const checkAvailability = async (book) => {
                     <div v-else class="text-center py-6 text-gray-500">
                         <p>この地域の図書館には蔵書情報が見つかりませんでした。</p>
                     </div>
+                    <!-- カーリル API の利用条件: 図書館名・貸出状況を出すときはカーリルへのリンクを貼る -->
+                    <p v-if="!checkingStock && availability" class="mt-4 text-xs text-gray-500 text-right" data-testid="calil-credit">
+                        図書館の蔵書情報:
+                        <a :href="calilBookUrl(selectedBook.isbn)" class="text-blue-700 underline underline-offset-2">カーリル</a>
+                    </p>
                 </div>
             </div>
         </div>
