@@ -476,7 +476,7 @@ const handleHomeButtonClick = (action) => {
         // 書籍検索モードへ切り替え
         sessionStorage.removeItem('livraria_search_query'); // 通常検索時はクリア
         currentPage.value = 'search_mode';
-        const msg = "蔵書検索を開始します。";
+        const msg = "書籍検索を開始します。";
         speakText(msg);
         sendMessageToSecondary(msg, 'neutral');
     } else if (action === 'member_info') {
