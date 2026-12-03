@@ -138,6 +138,15 @@ def test_semantic_search_uses_extracted_keywords(client, monkeypatch):
 	assert response.json() == [{"keywords": ["宇宙", "SF"]}]
 
 
+@pytest.mark.parametrize("requested, expected", [(2000, 2000), (5000, 2000), (0, 1), (50, 50)])
+def test_library_search_limit_allows_whole_prefecture(client, monkeypatch, requested, expected):
+	"""図書館の選択肢をシステム単位で作るため、県内の全館（分館を含む）を取れるようにする。"""
+	calls = []
+	monkeypatch.setattr(search_router, "search_libraries", lambda pref, limit: calls.append((pref, limit)) or [])
+	assert client.get("/search/libraries", params={"pref": "東京都", "limit": requested}).status_code == 200
+	assert calls == [("東京都", expected)]
+
+
 def test_cors_does_not_allow_arbitrary_origin(client):
 	response = client.options(
 		"/users/alice",

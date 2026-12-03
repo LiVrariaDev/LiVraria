@@ -64,11 +64,16 @@ def search_books_endpoint(q: str, semantic: bool = False):
 		raise HTTPException(status_code=502, detail="Book search failed")
 
 
+# 都道府県の図書館（館単位）の上限。画面はシステム（○○市立図書館）単位で選ぶので、
+# 分館まで含めて県内の全館を取る必要がある（50 では一部のシステムしか選べない）
+LIBRARY_LIMIT_MAX = 2000
+
+
 @router.get("/search/libraries")
 def search_libraries_endpoint(pref: str, limit: int = 5):
 	"""指定された都道府県(pref)の図書館を探す。"""
 	try:
-		return search_libraries(pref, min(max(limit, 1), 50))
+		return search_libraries(pref, min(max(limit, 1), LIBRARY_LIMIT_MAX))
 	except Exception as e:
 		logger.error(f"[ERROR] Library search failed: {e}")
 		raise HTTPException(status_code=502, detail="Library search failed")
