@@ -241,6 +241,9 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
         
         book_list = []
         for item in json_data:
+            # バーゲン本など、ISBN の欄が ISBN でない商品は除く（図書館の蔵書確認もできないため）
+            if not is_book_isbn(item.get("isbn")):
+                continue
             # 必要な情報を安全に取り出す
             # Vue側で表示しやすいキー名に変換しておく
             medium_image_url = item.get("mediumImageUrl", "").replace("?_ex=120x120", "?_ex=200x200")

@@ -89,6 +89,21 @@ def test_rakuten_search_books_drops_items_without_book_isbn(monkeypatch):
 	assert [b["title"] for b in books] == ["普通の本", "979の本"]
 
 
+def test_rakuten_search_books_random_drops_items_without_book_isbn(monkeypatch):
+	items = [
+		{"title": "本", "isbn": "9784101010014"},
+		{"title": "【バーゲン本】", "isbn": "4528189812345"},
+		{"title": "ISBNなし", "isbn": ""},
+		{"title": "979の本", "isbn": "9791234567896"},
+	]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": items}))
+	monkeypatch.setattr(rakuten_books.random, "shuffle", lambda books: None)
+
+	books = rakuten_books.rakuten_search_books_random(["本"])
+
+	assert [b["title"] for b in books] == ["本", "979の本"]
+
+
 def test_is_book_isbn():
 	assert rakuten_books.is_book_isbn("9784101010014")
 	assert rakuten_books.is_book_isbn("979-1-234-56789-6")
