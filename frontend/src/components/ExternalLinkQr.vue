@@ -11,8 +11,7 @@
         <div class="bg-white rounded-3xl p-6 max-w-md w-full flex flex-col items-center text-center shadow-2xl">
           <p class="text-lg font-bold text-slate-800 mb-1">スマートフォンで読み取ってください</p>
           <p class="text-xs text-slate-500 mb-4">この端末ではほかのページに移れないため、QR コードで開いてください。</p>
-          <img v-if="qrDataUrl" :src="qrDataUrl" alt="リンク先の QR コード" class="w-64 h-64 max-w-[70vw] max-h-[50vh] object-contain" />
-          <p v-else class="text-slate-500 py-8">QR コードを作れませんでした。</p>
+          <QrCode :url="url" :size="256" alt="リンク先の QR コード" class="max-w-[70vw] max-h-[50vh]" />
           <p class="mt-4 text-xs text-slate-600 break-all">{{ url }}</p>
           <button
             type="button"
@@ -32,10 +31,9 @@
 // 押したときは移動を止め、その URL の QR コードを出す。リンクの HTML（楽天のクレジットなど）は
 // 書き換えず、document の click を capture で受けて動きだけを変える。
 import { ref, onMounted, onUnmounted } from 'vue';
-import QRCode from 'qrcode';
+import QrCode from './QrCode.vue';
 
 const url = ref('');
-const qrDataUrl = ref('');
 
 /** 押された要素が外へのリンクなら、その URL を返す。そうでなければ null。 */
 const externalUrlOf = (event) => {
@@ -53,22 +51,15 @@ const externalUrlOf = (event) => {
   return parsed.href;
 };
 
-const onClick = async (event) => {
+const onClick = (event) => {
   const href = externalUrlOf(event);
   if (!href) return;
   event.preventDefault();
   url.value = href;
-  qrDataUrl.value = '';
-  try {
-    qrDataUrl.value = await QRCode.toDataURL(href, { width: 512, margin: 1 });
-  } catch (error) {
-    console.error('QR Code generation failed:', error);
-  }
 };
 
 const close = () => {
   url.value = '';
-  qrDataUrl.value = '';
 };
 
 onMounted(() => document.addEventListener('click', onClick, true));

@@ -2,7 +2,7 @@
 import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { getAuth } from 'firebase/auth';
 import { api } from '../services/api';
-import QRCode from 'qrcode';
+import QrCode from './QrCode.vue';
 import { calilBookUrl } from '../services/calil';
 import {
     buildLibrarySystems,
@@ -86,7 +86,6 @@ const uniRecord = ref({});       // CiNii の書誌
 const uniHolders = ref([]);      // 居住都道府県の所蔵館
 const uniLoading = ref(false);
 const uniError = ref('');
-const uniQrCode = ref('');
 
 const closeUniversity = () => {
   uniBook.value = null;
@@ -97,7 +96,6 @@ const checkUniversity = async (book) => {
   uniRecord.value = {};
   uniHolders.value = [];
   uniError.value = '';
-  uniQrCode.value = '';
   uniLoading.value = true;
 
   try {
@@ -113,9 +111,6 @@ const checkUniversity = async (book) => {
     // 版違いなどで複数ヒットした場合は所蔵館数が最も多いものを使う
     const record = records.reduce((a, b) => ((b.owner_count || 0) > (a.owner_count || 0) ? b : a));
     uniRecord.value = record;
-    if (record.url) {
-      uniQrCode.value = await QRCode.toDataURL(record.url).catch(() => '');
-    }
     uniHolders.value = await api.searchUniversityHolders(record.ncid, userPref.value, token);
   } catch (e) {
     console.error('University library search failed:', e);
@@ -508,9 +503,10 @@ const checkAvailability = async (book) => {
                             <p><span class="font-bold">{{ userPref }}</span> の所蔵館: {{ uniHolders.length }} 館</p>
                             <p class="text-xs text-gray-400">利用条件（学外者の利用可否など）は各図書館のWebサイトでご確認ください。</p>
                         </div>
-                        <div v-if="uniQrCode" class="text-center flex-shrink-0">
-                            <img :src="uniQrCode" alt="CiNii Books のページ" class="w-24 h-24">
-                            <p class="text-xs text-gray-400">スマホで詳細を見る</p>
+                        <!-- CiNii のページの QR とリンク（リンクを押すと ExternalLinkQr の大きな QR が出る） -->
+                        <div v-if="uniRecord.url" class="text-center flex-shrink-0">
+                            <QrCode :url="uniRecord.url" :size="96" alt="CiNii Books のページのQRコード" />
+                            <a :href="uniRecord.url" class="text-xs text-blue-700 underline underline-offset-2">CiNii Books のページ</a>
                         </div>
                     </div>
 
