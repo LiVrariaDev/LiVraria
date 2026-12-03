@@ -110,8 +110,8 @@
               :disabled="isLoading || isReadingNfc"
               class="w-full px-4 py-3 text-lg font-bold text-white bg-purple-600 rounded-lg hover:bg-purple-700 transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-purple-500/30 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
             >
-              <span v-if="!isReadingNfc">💳 NFCでログイン</span>
-              <span v-else class="animate-pulse">📡 カードをかざしてください...</span>
+              <span v-if="!isReadingNfc">NFCでログイン</span>
+              <span v-else class="animate-pulse">カードをかざしてください...</span>
             </button>
           </div>
 

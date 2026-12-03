@@ -155,7 +155,7 @@
 
           <!-- エラーメッセージ -->
           <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-            <p class="text-red-700 font-semibold">❌ エラー</p>
+            <p class="text-red-700 font-semibold">エラー</p>
             <p class="text-red-600 text-sm">{{ errorMessage }}</p>
           </div>
         </div>

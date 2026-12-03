@@ -99,5 +99,5 @@ def check_nfc():
 
 if __name__ == "__main__":
     port = 8080
-    print(f"🚀 Mock NFC API Server (FastAPI) starting on http://localhost:{port}")
+    print(f"Mock NFC API Server (FastAPI) starting on http://localhost:{port}")
     uvicorn.run(app, host="0.0.0.0", port=port)

@@ -34,11 +34,11 @@ const checkingStock = ref(false);
 const selectedBook = ref(null);
 const stockMessage = ref(''); // 蔵書確認ができなかったときの画面内のメッセージ（alert は端末で閉じにくい）
 
-// ★追加：図書館設定モーダル用の変数
+// 図書館設定モーダル用の変数
 const showLibModal = ref(false); // 設定画面の開閉
 const libFilter = ref(''); // 図書館検索用のキーワード
 
-// ★追加：設定画面で表示する図書館リスト（検索＋ソート）
+// 設定画面で表示する図書館リスト（検索＋ソート）
 const filteredAllLibraries = computed(() => {
     let libs = allLibraries.value;
     
@@ -64,7 +64,7 @@ const loadLibraries = async (pref, token) => {
     }
 };
 
-// ★追加：図書館の選択・解除を切り替える関数
+// 図書館の選択・解除を切り替える関数
 const toggleLibrary = (lib) => {
     const index = myLibraries.value.findIndex(l => l.systemid === lib.systemid);
     if (index >= 0) {
@@ -74,7 +74,7 @@ const toggleLibrary = (lib) => {
     }
 };
 
-// ★追加：その図書館が選択済みかどうか判定する関数
+// その図書館が選択済みかどうか判定する関数
 const isSelected = (lib) => {
     return myLibraries.value.some(l => l.systemid === lib.systemid);
 };
@@ -182,7 +182,7 @@ const searchBooks = async () => {
   selectedBook.value = null;
 
   try {
-    // ★追加: 現在のユーザーを取得してトークンを発行する
+    // 現在のユーザーを取得してトークンを発行する
     const auth = getAuth();
     const user = auth.currentUser;
     if (!user) {
@@ -193,10 +193,10 @@ const searchBooks = async () => {
     // APIを呼び出して本を検索
     const result = await api.searchBooks(query.value, token, semanticSearch.value);
     
-    // ★ここを追加：コンソールで中身を見てみる（F12のConsoleタブで確認してね）
+    // コンソールで中身を見てみる（F12のConsoleタブで確認してね）
     console.log("検索結果の生データ:", result);
 
-    // ★修正：データの構造に合わせて取り出し方を変える
+    // データの構造に合わせて取り出し方を変える
     if (Array.isArray(result)) {
         // パターンA: Python側ですでにリストに整形されている場合（こっちの可能性が高い）
         books.value = result;
@@ -375,7 +375,7 @@ const checkAvailability = async (book) => {
         <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full h-[80vh] flex flex-col animate-fade-in-up">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
                 <h3 class="font-bold text-lg">検索する図書館を選ぶ</h3>
-                <button @click="showLibModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
+                <button @click="showLibModal = false" class="text-gray-400 hover:text-gray-600" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="p-4 border-b bg-white">
@@ -411,7 +411,7 @@ const checkAvailability = async (book) => {
                             <span v-if="lib.label" class="text-xs text-gray-500">（{{ lib.label }}）</span>
                             <span v-if="lib.isUniversity" class="ml-1 text-xs text-indigo-600">（大学）</span>
                         </span>
-                        <span v-if="isSelected(lib)" class="text-blue-600 font-bold">✓</span>
+                        <span v-if="isSelected(lib)"><svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="選択済み"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
                     </div>
                 </div>
             </div>
@@ -483,7 +483,7 @@ const checkAvailability = async (book) => {
                     <p class="text-xs text-indigo-600 font-bold">大学図書館の所蔵（CiNii Books）</p>
                     <h3 class="font-bold text-lg leading-tight line-clamp-2">{{ uniBook.title }}</h3>
                 </div>
-                <button @click="closeUniversity" class="text-gray-400 hover:text-gray-600 font-bold text-xl ml-4">✕</button>
+                <button @click="closeUniversity" class="text-gray-400 hover:text-gray-600 ml-4" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4">

@@ -105,13 +105,13 @@
 
         <!-- エラーメッセージ -->
         <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-          <p class="text-red-700 font-semibold">❌ エラー</p>
+          <p class="text-red-700 font-semibold">エラー</p>
           <p class="text-red-600 text-sm">{{ errorMessage }}</p>
         </div>
 
         <!-- 成功メッセージ -->
         <div v-if="successMessage" class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
-          <p class="text-green-700 font-semibold">✅ 成功</p>
+          <p class="text-green-700 font-semibold">保存しました</p>
           <p class="text-green-600 text-sm">{{ successMessage }}</p>
         </div>
 
