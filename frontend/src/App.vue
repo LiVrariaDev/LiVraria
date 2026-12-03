@@ -13,6 +13,9 @@
       <Login v-else />
     </div>
 
+    <!-- 外へのリンクは移動せずに QR コードを出す（端末で別のページに移ると戻れないため）。デバッグ画面は開発用 PC で使うので対象外 -->
+    <ExternalLinkQr v-if="!isDebugView" />
+
     <!-- 自動ログアウト警告モーダル -->
     <transition name="fade">
       <div v-if="showLogoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
@@ -53,6 +56,7 @@ import { getDisplaySender } from './services/displayChannel';
 import MainApp from './components/MainApp.vue';
 import Login from './components/Login.vue';
 import SecondaryDisplay from './components/SecondaryDisplay.vue';
+import ExternalLinkQr from './components/ExternalLinkQr.vue';
 // デバッグ画面は mermaid を含んで大きいので、開いたときだけ読み込む（端末画面の読み込みを重くしない）
 const DebugView = defineAsyncComponent(() => import('./components/DebugView.vue'));
 
