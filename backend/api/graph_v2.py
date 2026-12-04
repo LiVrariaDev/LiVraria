@@ -170,22 +170,84 @@ def insights_of(user_context: str) -> str:
 	return text
 
 
-def persona_text(nickname: str = "") -> str:
-	"""人格・口調の指示。ニックネームがあれば、ときどき名前で呼びかけるよう足す。"""
+NICKNAME_RECENT_TURNS = 2  # 直近この回数の司書の発言に名前があれば、このターンは名前を渡さない
+NICKNAME_LINE_PATTERN = re.compile(r"^ニックネーム[:：].*(?:\n|$)", re.MULTILINE)
+
+
+def persona_text(nickname: str = "", mid_conversation: bool = False) -> str:
+	"""人格・口調の指示。
+
+	ニックネームは、渡されたターンだけ「1回だけ呼びかけてよい」と足す（呼ぶかどうかはコードが nickname_for_turn で決める。
+	LLM に「ときどき」と頼んでも守られず、毎回呼んでいたため）。会話の途中なら、あいさつを繰り返さないよう足す。
+	"""
 	text = Path(PROMPTS_V2_DIR, "persona.md").read_text(encoding="utf-8").strip()
 	if nickname:
-		text += f"\n- 利用者のニックネームは「{nickname}」さん。会話の中で、ときどき自然に「{nickname}さん」と呼びかける（毎回は呼ばない）"
+		text += f"\n- 利用者のニックネームは「{nickname}」さん。このターンの発言で1回だけ、自然に「{nickname}さん」と呼びかけてよい（2回以上は呼ばない）"
+	if mid_conversation:
+		text += "\n- 会話の途中なので、あいさつ（こんにちは、こんばんは など）はしない"
 	return text
 
 
-def load_v2_prompt(name: str, nickname: str = "", **values: str) -> str:
-	"""prompts/v2/<name>.md を読み、{{key}} を値で置き換える。{{persona}} には persona_text(nickname) を入れる。"""
+def load_v2_prompt(name: str, nickname: str = "", mid_conversation: bool = False, **values: str) -> str:
+	"""prompts/v2/<name>.md を読み、{{key}} を値で置き換える。{{persona}} には persona_text(...) を入れる。"""
 	text = Path(PROMPTS_V2_DIR, f"{name}.md").read_text(encoding="utf-8")
 	if "{{persona}}" in text:
-		values.setdefault("persona", persona_text(nickname))
+		values.setdefault("persona", persona_text(nickname, mid_conversation))
 	for key, value in values.items():
 		text = text.replace("{{" + key + "}}", value)
 	return text
+
+
+def _librarian_texts(messages: List[BaseMessage]) -> List[str]:
+	"""履歴のうち、司書（AI）の表示用の発言。"""
+	texts = []
+	for msg in messages or []:
+		if isinstance(msg, AIMessage):
+			text = llm_module.extract_user_visible_text(msg.content)
+			if text:
+				texts.append(text)
+	return texts
+
+
+def is_mid_conversation(messages: List[BaseMessage]) -> bool:
+	"""履歴に司書の発言が1つ以上あれば、会話の途中（あいさつは済んでいる）。"""
+	return bool(_librarian_texts(messages))
+
+
+def nickname_for_turn(user_context: str, messages: List[BaseMessage]) -> str:
+	"""このターンの発話ノードに渡すニックネーム。直前の2回の司書の発言のどちらかに名前があれば "" にする。"""
+	nickname = nickname_of(user_context)
+	if not nickname:
+		return ""
+	recent = _librarian_texts(messages)[-NICKNAME_RECENT_TURNS:]
+	if any(nickname in text for text in recent):
+		return ""
+	return nickname
+
+
+def context_without_nickname(user_context: str) -> str:
+	"""利用者の情報からニックネームの行を除く。
+
+	server._build_user_context の行には「会話の中で親しみを込めて呼びかけてください」とあり、そのまま渡すと
+	毎回名前を呼ぶ。名前は persona_text でだけ（呼んでよいターンだけ）渡す。
+	"""
+	return NICKNAME_LINE_PATTERN.sub("", user_context or "")
+
+
+def speaking_prompt(name: str, state: dict, **values: str) -> str:
+	"""利用者に話す発話ノード（interview / select / answer）のシステム指示。
+
+	ニックネームを渡すか、あいさつを控えるかは、プロンプトではなくコードで決める。
+	"""
+	messages = state.get("messages") or []
+	user_context = state.get("user_context", "")
+	return load_v2_prompt(
+		name,
+		nickname=nickname_for_turn(user_context, messages),
+		mid_conversation=is_mid_conversation(messages),
+		user_context=user_context_text(context_without_nickname(user_context)),
+		**values,
+	)
 
 
 def _clean_list(values: Any, limit: int = PROFILE_LIST_LIMIT) -> List[str]:
@@ -518,8 +580,7 @@ def _make_nodes(options: _Options):
 		return {"route": decision, "path": ["route"]}
 
 	def interview_messages(state: V2State, profile: ReadingProfile) -> List[BaseMessage]:
-		prompt = load_v2_prompt("interview", nickname=nickname_of(state.get("user_context", "")), profile=profile_text(profile),
-		                        user_context=user_context_text(state.get("user_context", "")))
+		prompt = speaking_prompt("interview", state, profile=profile_text(profile))
 		return _chat_messages(prompt, state.get("messages") or [], state["message"])
 
 	def interview_draft(state: V2State) -> dict:
@@ -623,8 +684,7 @@ def _make_nodes(options: _Options):
 			return {"picks": [], "response_text": MESSAGE_NO_CANDIDATES, "path": path}
 
 		profile = normalize_profile(state.get("profile"))
-		prompt = load_v2_prompt("select", nickname=nickname_of(state.get("user_context", "")), profile=profile_text(profile),
-		                        user_context=user_context_text(state.get("user_context", "")))
+		prompt = speaking_prompt("select", state, profile=profile_text(profile))
 		candidate_text = "\n".join(llm_module.format_book_candidate(c["candidate_id"], c) for c in candidates)
 		content = (
 			f"## 直近の会話\n{_transcript(state.get('messages') or [])}\n\n"
@@ -659,8 +719,7 @@ def _make_nodes(options: _Options):
 
 	def answer(state: V2State) -> dict:
 		"""推薦した本への質問に、last_picks の内容紹介をもとに答える。"""
-		prompt = load_v2_prompt("answer", nickname=nickname_of(state.get("user_context", "")), picks=_picks_text(state.get("last_picks") or []),
-		                        user_context=user_context_text(state.get("user_context", "")))
+		prompt = speaking_prompt("answer", state, picks=_picks_text(state.get("last_picks") or []))
 		text = _text_with_retry("answer", "chat", _chat_messages(prompt, state.get("messages") or [], state["message"]), options)
 		return {"response_text": text or llm_module.MESSAGE_EMPTY_RESPONSE, "picks": [],
 		        "path": ["answer"]}

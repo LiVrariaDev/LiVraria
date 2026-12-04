@@ -473,11 +473,66 @@ def test_nickname_and_insights_are_extracted():
 
 
 def test_persona_mentions_nickname_only_when_known():
-	assert "「はな」さん" in graph_v2.persona_text("はな") and "毎回は呼ばない" in graph_v2.persona_text("はな")
+	assert "「はな」さん" in graph_v2.persona_text("はな") and "1回だけ" in graph_v2.persona_text("はな")
 	assert "ニックネーム" not in graph_v2.persona_text("")
 	for name in ("interview", "select", "answer"):
 		prompt = graph_v2.load_v2_prompt(name, nickname="はな", profile="{}", picks="", user_context="")
 		assert "「はな」さん" in prompt
+
+
+# 7. ニックネームを毎回呼ばない・あいさつを繰り返さない（プロンプトに頼らずコードで決める）
+
+def test_nickname_is_withheld_when_one_of_last_two_replies_used_it():
+	history_named = [HumanMessage(content="こんばんは"), AIMessage(content="こんばんは、はなさん。今日はどんな一日でしたか。")]
+	assert graph_v2.nickname_for_turn(USER_CONTEXT, history_named) == ""
+	# 2つ前の発言に名前があっても、直前の2回のうちなら渡さない
+	history_two = history_named + [HumanMessage(content="猫の本"), AIMessage(content="猫がお好きなのですね。")]
+	assert graph_v2.nickname_for_turn(USER_CONTEXT, history_two) == ""
+	# 直前の2回のどちらにもなければ渡す
+	history_three = history_two + [HumanMessage(content="小説で"), AIMessage(content="小説ですね。")]
+	assert graph_v2.nickname_for_turn(USER_CONTEXT, history_three) == "はな"
+	assert graph_v2.nickname_for_turn(USER_CONTEXT, []) == "はな"
+	assert graph_v2.nickname_for_turn("", history_three) == ""
+
+
+def test_speaking_prompt_withholds_nickname_and_greeting(monkeypatch):
+	history = [HumanMessage(content="こんばんは"), AIMessage(content="こんばんは、はなさん。")]
+	state = {"messages": history, "user_context": USER_CONTEXT, "message": "猫が出てくる小説が読みたい"}
+	for name in ("interview", "select", "answer"):
+		prompt = graph_v2.speaking_prompt(name, state, profile="{}", picks="")
+		assert "はな" not in prompt, name  # 名前を知らない状態で話させる（利用者の情報の行も除く）
+		assert "あいさつ（こんにちは、こんばんは など）はしない" in prompt, name
+		assert "ミステリーとSFが好き" in prompt, name  # ニックネーム以外の利用者の情報は残す
+	first = graph_v2.speaking_prompt("interview", {"messages": [], "user_context": USER_CONTEXT, "message": "こんばんは"}, profile="{}")
+	assert "「はな」さん" in first and "1回だけ" in first
+	assert "会話の途中なので" not in first  # 最初のターンはあいさつしてよい
+	assert "親しみを込めて呼びかけてください" not in first
+
+
+def test_context_without_nickname_keeps_other_lines():
+	text = graph_v2.context_without_nickname(USER_CONTEXT)
+	assert "ニックネーム" not in text and "はな" not in text
+	assert "年齢: 20歳" in text and "ミステリーとSFが好き" in text
+
+
+def test_select_prompt_keeps_names_out_of_reason():
+	assert "理由（reason）には利用者の名前" in graph_v2.load_v2_prompt("select", profile="{}", user_context="")
+
+
+def test_second_turn_does_not_pass_nickname_to_select(monkeypatch, rakuten):
+	"""実例: 「こんばんは」→ 司書「こんばんは、はなさん。…」→「ネコが出てくる小説」で、名前とあいさつを繰り返さない。"""
+	rakuten.results["猫 小説"] = [book(1)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ready", [["猫", "小説"]], interests=["猫"])],
+		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "猫が出てくる"}])],
+	)
+	history = [HumanMessage(content="こんばんは"), AIMessage(content="こんばんは、はなさん。今日はどんな本を読みたい気分ですか。")]
+	run(fakes, monkeypatch, "ネコが出てくる小説が読みたいなあ", history=history, state={}, user_context=USER_CONTEXT)
+
+	select_prompt = fakes.main_calls()[1][2][0].content
+	assert "はな" not in select_prompt
+	assert "あいさつ（こんにちは、こんばんは など）はしない" in select_prompt
+	assert "はな" not in fakes.messages_of("draft")[0][0].content
 
 
 @pytest.mark.parametrize("intent, queries, has_insights, expected", [
