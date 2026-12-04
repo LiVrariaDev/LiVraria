@@ -57,6 +57,7 @@ CANDIDATE_LIMIT = 20
 ENOUGH_CANDIDATES = 10      # 全組の AND 検索でこれだけ集まれば、0件だった組の OR 検索のやり直しを省く
 CAPTION_MIN_CHARS = 30      # これより短い内容紹介は「内容紹介なし」として優先度を下げる
 MAX_PICKS = 3
+OTHER_CANDIDATES_LIMIT = 6  # 選書の3冊のほかに見せる候補の数（枠も理由もなし）
 CRD_HINT_LIMIT = 3
 PROFILE_LIST_LIMIT = 8
 PROFILE_TEXT_LIMIT = 40
@@ -124,6 +125,7 @@ class V2State(TypedDict, total=False):
 	queries: List[List[str]]
 	candidates: List[dict]
 	picks: List[dict]
+	others: List[dict]           # 選書の3冊のほかの候補（最大 OTHER_CANDIDATES_LIMIT 冊。枠も理由もなし）
 	interview_draft: str         # 聞き取りの下書き（understand と並列に、前のターンのプロフィールで作る）
 	response_text: str
 	expression: str
@@ -715,7 +717,9 @@ def _make_nodes(options: _Options):
 				response_text = MESSAGE_NO_PICKS
 		elif not response_text:
 			response_text = default_pick_message(picks)
-		return {"picks": picks, "response_text": response_text, "path": path}
+		# 選べたときだけ、ほかの候補も見せる（合う本がなかったときに無関係な本を並べない）
+		others = other_candidates(picks, candidates) if picks else []
+		return {"picks": picks, "others": others, "response_text": response_text, "path": path}
 
 	def answer(state: V2State) -> dict:
 		"""推薦した本への質問に、last_picks の内容紹介をもとに答える。"""
@@ -830,6 +834,26 @@ def validate_picks(picks: List[Pick], candidates: List[dict]) -> List[dict]:
 	return result
 
 
+def other_candidates(picks: List[dict], candidates: List[dict], limit: int = OTHER_CANDIDATES_LIMIT) -> List[dict]:
+	"""選書の本のほかの候補を、候補の順（内容紹介のある本が先）のまま最大 limit 冊返す。
+
+	選んだ本と同じ本（ISBN、なければ書名と著者）は除く。枠と理由は付けない（recommendation_slot は None）。
+	"""
+	picked = {_book_key(p) for p in picks}
+	result: List[dict] = []
+	for candidate in candidates:
+		if len(result) >= limit:
+			break
+		if _book_key(candidate) in picked:
+			continue
+		picked.add(_book_key(candidate))
+		book = _public_book(candidate)
+		book["recommendation_slot"] = None
+		book["recommendation_reason"] = None
+		result.append(book)
+	return result
+
+
 def default_pick_message(picks: List[dict]) -> str:
 	"""選書できたのに紹介の言葉が空だったときの文。"""
 	labels = {"ど真ん中": "ぴったりの1冊", "少し外す": "少し視点を変えた1冊", "意外な1冊": "意外な1冊"}
@@ -904,6 +928,8 @@ def llm_chat_v2(
 ) -> tuple[str, List[BaseMessage], List[dict], str]:
 	"""v2 の1ターン。戻り値は v1 の llm_chat と同じ (応答テキスト, 履歴, 推薦書籍, 表情)。
 
+	推薦書籍は、選書の本（最大3冊、recommendation_slot あり）＋ ほかの候補（最大 OTHER_CANDIDATES_LIMIT 冊、
+	recommendation_slot は None）。本への質問の対象（last_picks）は選書の本だけ。
 	conversation_state ({"profile", "last_picks"}) は、応答が定型文でなかったときだけ書き換える。
 	"""
 	history = list(history or [])
@@ -940,4 +966,5 @@ def llm_chat_v2(
 	if picks:
 		state_store["last_picks"] = picks
 	updated_history = history + [HumanMessage(content=message), AIMessage(content=response_text)]
-	return response_text, updated_history, picks, expression
+	others = list(result.get("others") or []) if picks else []
+	return response_text, updated_history, picks + others, expression

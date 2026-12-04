@@ -232,13 +232,15 @@ def test_search_turn(monkeypatch, rakuten):
 	assert rakuten.calls == [(("猫", "小説"), 0), (("猫",), 0)]
 	assert text == "ぴったりの1冊と、少し視点を変えた1冊です。"
 	assert expression == "happy"
-	assert [b["title"] for b in books] == ["本1", "本3"]
+	# 選書の2冊（枠あり）の後に、ほかの候補（枠なし）が続く
+	assert [b["title"] for b in books] == ["本1", "本3", "本2"]
+	assert books[2]["recommendation_slot"] is None and books[2]["recommendation_reason"] is None
 	# v1 と同じ楽天の項目に、理由と枠を足した形。内部用の項目は出さない
 	assert books[0]["recommendation_reason"] == "猫好きにぴったり"
 	assert books[0]["recommendation_slot"] == "ど真ん中"
 	assert books[0]["image_url"] == "https://example.com/1.jpg"
 	assert "candidate_id" not in books[0] and "source" not in books[0]
-	assert state["last_picks"] == books
+	assert state["last_picks"] == books[:2]  # 本への質問の対象は選書の本だけ
 	# 下書きは並列に作られたが、検索するターンでは捨てる
 	assert ("chat", "draft") in fakes.kinds(include_draft=True) and text != DEFAULT_DRAFT
 
@@ -1139,3 +1141,73 @@ def test_persona_requires_polite_style_in_every_speaking_node():
 		assert "「です・ます」調だけで話す" in prompt
 		assert "「だよ」「だね」「なあ」「〜じゃん」" in prompt
 		assert "友人のように" not in prompt
+
+
+# ---------------------------------------------------------------------------
+# 8. 選書の3冊のほかの候補も見せる
+# ---------------------------------------------------------------------------
+
+def _candidates(n):
+	return [{**book(i), "candidate_id": i, "source": "rakuten:猫"} for i in range(1, n + 1)]
+
+
+def test_other_candidates_follow_candidate_order_without_picks():
+	candidates = _candidates(12)
+	picks = graph_v2.validate_picks([graph_v2.Pick(id=i, slot=s, reason="r") for i, s in ((2, "ど真ん中"), (5, "少し外す"), (9, "意外な1冊"))], candidates)
+	others = graph_v2.other_candidates(picks, candidates)
+	# 候補の順のまま、選んだ本を除いて最大6冊
+	assert [b["title"] for b in others] == ["本1", "本3", "本4", "本6", "本7", "本8"]
+	assert all(b["recommendation_slot"] is None and b["recommendation_reason"] is None for b in others)
+	assert all("candidate_id" not in b and "source" not in b for b in others)
+
+
+def test_other_candidates_skip_same_book_and_respect_limit():
+	candidates = _candidates(3)
+	# 選んだ本と同じ ISBN の本が候補の別の番号にあっても出さない
+	candidates.append({**book(1), "candidate_id": 4, "source": "rakuten:ねこ"})
+	picks = graph_v2.validate_picks([graph_v2.Pick(id=1, slot="ど真ん中", reason="r")], candidates)
+	assert [b["title"] for b in graph_v2.other_candidates(picks, candidates)] == ["本2", "本3"]
+	assert len(graph_v2.other_candidates(picks, _candidates(20), limit=6)) == 6
+
+
+def test_search_turn_returns_three_picks_and_up_to_six_others(monkeypatch, rakuten):
+	rakuten.results["猫"] = [book(i) for i in range(1, 13)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ready", [["猫"]], interests=["猫"])],
+		SelectOutput=[select_of([
+			{"id": 4, "slot": "ど真ん中", "reason": "a"},
+			{"id": 7, "slot": "少し外す", "reason": "b"},
+			{"id": 10, "slot": "意外な1冊", "reason": "c"},
+		])],
+	)
+	state = {}
+	_text, _h, books, _e = run(fakes, monkeypatch, "猫の本", state=state)
+
+	assert len(books) == 3 + graph_v2.OTHER_CANDIDATES_LIMIT
+	assert [b["recommendation_slot"] for b in books[:3]] == ["ど真ん中", "少し外す", "意外な1冊"]
+	assert [b["title"] for b in books[3:]] == ["本1", "本2", "本3", "本5", "本6", "本8"]
+	assert not {b["title"] for b in books[:3]} & {b["title"] for b in books[3:]}
+	assert [b["title"] for b in state["last_picks"]] == ["本4", "本7", "本10"]
+
+
+def test_no_picks_means_no_other_candidates(monkeypatch, rakuten):
+	rakuten.results["猫"] = [book(i) for i in range(1, 5)]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("ready", [["猫"]], interests=["猫"])],
+		SelectOutput=[select_of([], response="合う本が見つかりませんでした。")],
+	)
+	_text, _h, books, _e = run(fakes, monkeypatch, "猫の本", state={})
+	assert books == []
+
+
+def test_refine_excludes_last_picks_from_others(monkeypatch, rakuten):
+	rakuten.results["猫"] = [book(i) for i in range(1, 6)]
+	last = [{**book(1), "recommendation_slot": "ど真ん中", "recommendation_reason": "a"}]
+	fakes = FakeLLMs(
+		UnderstandOutput=[understood("refine", [["猫"]], interests=["猫"])],
+		SelectOutput=[select_of([{"id": 1, "slot": "ど真ん中", "reason": "b"}])],
+	)
+	_text, _h, books, _e = run(fakes, monkeypatch, "ほかにはある？", state={"profile": {"interests": ["猫"]}, "last_picks": last})
+	titles = [b["title"] for b in books]
+	assert "本1" not in titles  # 前のターンの本は候補から除かれている（今までどおり）
+	assert titles == ["本2", "本3", "本4", "本5"]
