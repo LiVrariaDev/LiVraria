@@ -30,7 +30,7 @@ def read_card_and_type():
             if sw1 == 0x90 and sw2 == 0x00:
                 # IDmを16進数の文字列に変換
                 idm_hex = toHexString(response).replace(" ", "")
-                print(f"✅ IDm読み取り成功: {idm_hex}")
+                print(f"IDm読み取り成功: {idm_hex}")
 
                 # --- 自動入力処理 ---
                 # ブラウザのフォームに入力（intervalで少し速度を落とすと確実です）

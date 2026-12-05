@@ -9,7 +9,7 @@
 
     <video 
       ref="videoA"
-      class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+      class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'A', 'opacity-0 z-0': activeVideo !== 'A' }"
       :src="srcA"
       :loop="activeVideo === 'A' && isLooping"
@@ -21,7 +21,7 @@
     <!-- Video B (Buffer 2) -->
     <video 
       ref="videoB"
-      class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+      class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'B', 'opacity-0 z-0': activeVideo !== 'B' }"
       :src="srcB"
       :loop="activeVideo === 'B' && isLooping"
@@ -55,6 +55,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { createDisplayReceiver } from '../services/displayChannel';
+import { waitForFirstFrame } from '../utils/waitForFirstFrame';
 
 // --- 動画ファイルの定義 ---
 const VIDEOS = {
@@ -234,7 +235,9 @@ const playNextInQueue = async () => {
   
   try {
     await player.play();
+    await waitForFirstFrame(player);
     activeVideo.value = nextPlayerId;
+    await nextTick();
     // videoChangeCount.value++; // カウンタ削除
     
     // 前のプレイヤーを停止

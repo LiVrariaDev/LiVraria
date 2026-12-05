@@ -206,7 +206,7 @@ export const api = {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                // ★追加: 認証トークンをヘッダーにセット
+                // 認証トークンをヘッダーにセット
                 'Authorization': `Bearer ${idToken}`
             }
         });
@@ -226,7 +226,7 @@ export const api = {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                // ★追加: 認証ヘッダー
+                // 認証ヘッダー
                 'Authorization': `Bearer ${idToken}`
             }
         });

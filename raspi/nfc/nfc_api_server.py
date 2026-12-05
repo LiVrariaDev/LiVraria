@@ -167,7 +167,7 @@ def read_card_once(timeout=20):
             
             if sw1 == 0x90 and sw2 == 0x00:
                 idm_hex = toHexString(response).replace(" ", "")
-                print(f"[DEBUG] ✅ IDm取得成功: {idm_hex}")
+                print(f"[DEBUG] IDm取得成功: {idm_hex}")
                 connection.disconnect()
                 return {"status": "ok", "idm": idm_hex}
             
@@ -179,7 +179,7 @@ def read_card_once(timeout=20):
         
         time.sleep(0.5)
     
-    print("[DEBUG] ❌ タイムアウト")
+    print("[DEBUG] タイムアウト")
     return {"status": "timeout"}
 
 
@@ -314,8 +314,8 @@ def read_nfc():
 
 
 if __name__ == "__main__":
-    print(f"🚀 NFC API Server starting on http://{NFC_HOST}:{NFC_PORT}")
-    print("📡 Endpoints:")
+    print(f"NFC API Server starting on http://{NFC_HOST}:{NFC_PORT}")
+    print("Endpoints:")
     print("   GET  /health       - Health check")
     print("   POST /speak        - Text-to-speech synthesis and playback")
     print("   POST /start-nfc    - Start NFC reading")

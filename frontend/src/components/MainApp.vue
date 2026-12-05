@@ -290,7 +290,6 @@
                             <div class="flex flex-wrap gap-4 mb-6 text-sm text-slate-500">
                                 <span v-if="bookDetail.publisher" class="bg-slate-100 px-3 py-1 rounded-full">出版社: {{ bookDetail.publisher }}</span>
                                 <span v-if="bookDetail.published_date" class="bg-slate-100 px-3 py-1 rounded-full">発売日: {{ bookDetail.published_date }}</span>
-                                <span v-if="bookDetail.itemPrice" class="bg-slate-100 px-3 py-1 rounded-full">価格: ¥{{ bookDetail.itemPrice.toLocaleString() }}</span>
                             </div>
 
                             <div class="prose prose-slate max-w-none mb-8 flex-1">
@@ -298,14 +297,14 @@
                                 <p class="text-slate-600 leading-relaxed whitespace-pre-wrap">{{ bookDetail.itemCaption || 'あらすじ等の詳細情報は登録されていません。' }}</p>
                             </div>
                             
-                            <!-- 追加: QRコード表示エリア -->
-                            <div v-if="qrCodeUrl" class="mb-4 p-4 bg-slate-50 rounded-xl flex items-center space-x-4 border border-slate-100">
-                                <div class="bg-white p-2 rounded-lg shadow-sm cursor-pointer hover:opacity-80 transition-opacity" @click="showingEnlargedQRCode = true">
-                                    <img :src="qrCodeUrl" alt="商品ページQRコード" class="w-20 h-20">
+                            <!-- 楽天の商品ページの QR とリンク（リンクを押すと ExternalLinkQr の大きな QR が出る） -->
+                            <div v-if="bookDetailUrl" class="mb-4 p-4 bg-slate-50 rounded-xl flex items-center space-x-4 border border-slate-100">
+                                <div class="bg-white p-2 rounded-lg shadow-sm">
+                                    <QrCode :url="bookDetailUrl" :size="80" alt="商品ページのQRコード" />
                                 </div>
                                 <div class="flex-1">
-                                    <p class="font-bold text-slate-700 text-sm">楽天ブックスで詳細を見る</p>
-                                    <p class="text-xs text-slate-500 mt-1">スマホでQRコードを読み取ると、商品ページにアクセスできます。<br><span class="text-blue-500 cursor-pointer" @click="showingEnlargedQRCode = true">クリックで拡大</span></p>
+                                    <a :href="bookDetailUrl" class="font-bold text-blue-700 underline underline-offset-2 text-sm">楽天ブックスの商品ページ</a>
+                                    <p class="text-xs text-slate-500 mt-1">スマホでQRコードを読み取ると、商品ページにアクセスできます。</p>
                                 </div>
                             </div>
 
@@ -326,18 +325,6 @@
             </Transition>
         </Teleport>
 
-        <!-- 追加: QRコード拡大表示モーダル -->
-        <Teleport to="body">
-            <Transition name="fade">
-                <div v-if="showingEnlargedQRCode" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 cursor-pointer" @click="showingEnlargedQRCode = false">
-                    <div class="relative bg-white p-6 rounded-3xl animate-bounce-in max-w-[90vw] max-h-[80vh] flex flex-col items-center" @click.stop>
-                        <img :src="qrCodeUrl" alt="拡大QRコード" class="max-w-[80vw] max-h-[60vh] object-contain">
-                        <p class="mt-4 text-center text-slate-500 font-bold text-sm sm:text-base">読み取り終わったら背景をクリックして閉じる</p>
-                    </div>
-                </div>
-            </Transition>
-        </Teleport>
-
     </div>
 </template>
 
@@ -350,6 +337,7 @@ import { splitRecommendedBooks } from '../services/books';
 import { isRaspiTtsAvailable, speakOnRaspi } from '../services/nfc';
 import BookSearch from './BookSearch.vue';
 import MemberInfoPage from './MemberInfoPage.vue'; 
+import QrCode from './QrCode.vue';
 import { getDisplaySender } from '../services/displayChannel';
 
 const handleImageError = () => {
@@ -495,7 +483,7 @@ const handleHomeButtonClick = (action) => {
         // 書籍検索モードへ切り替え
         sessionStorage.removeItem('livraria_search_query'); // 通常検索時はクリア
         currentPage.value = 'search_mode';
-        const msg = "蔵書検索を開始します。";
+        const msg = "書籍検索を開始します。";
         speakText(msg);
         sendMessageToSecondary(msg, 'neutral');
     } else if (action === 'member_info') {
@@ -615,29 +603,14 @@ const sendChatMessage = async () => {
     }
 };
 
-import QRCode from 'qrcode'; // 追加
-
-// ... (既存のコード) ...
-
 const showingBookDetail = ref(false);
 const bookDetail = ref(null);
-const qrCodeUrl = ref(''); // 追加: QRコードのURL
-const showingEnlargedQRCode = ref(false); // 追加: QRコード拡大表示フラグ
+// 楽天の商品ページの URL（itemUrl と item_url の両方の形がある）
+const bookDetailUrl = computed(() => bookDetail.value?.itemUrl || bookDetail.value?.item_url || '');
 
-const openBookDetail = async (book) => {
+const openBookDetail = (book) => {
     bookDetail.value = book;
     showingBookDetail.value = true;
-    qrCodeUrl.value = ''; // リセット
-    
-    const url = book.itemUrl || book.item_url; // 両方のパターンに対応
-    if (url) {
-        try {
-            // QRコード生成
-            qrCodeUrl.value = await QRCode.toDataURL(url);
-        } catch (err) {
-            console.error('QR Code generation failed:', err);
-        }
-    }
 };
 
 const closeBookDetail = () => {
