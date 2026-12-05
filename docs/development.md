@@ -43,7 +43,7 @@ pnpm run start
 pnpm run serve
 ```
 
-フロントエンドを `vite build` してから `vite preview --host --port 5173` で配り、バックエンドも起動する。開発用のサーバー（`pnpm run start`）は細かいファイルを何百も送り、変更の監視（HMR）や Vue の開発ツールも動くため、ラズパイでは重い。`/users`・`/sessions`・`/nfc`・`/search`・`/books` のバックエンドへの転送は `vite preview` でも同じに効く（`preview.proxy` の既定は `server.proxy`）。
+フロントエンドを `vite build` してから `vite preview --host --port 5173` で配り、バックエンドも起動する。開発用のサーバー（`pnpm run start`）は細かいファイルを何百も送り、変更の監視（HMR）や Vue の開発ツールも動くため、ラズパイでは重い。`/users`・`/sessions`・`/nfc`・`/search`・`/books`・`/debug` のバックエンドへの転送は `vite preview` でも同じに効く（`preview.proxy` の既定は `server.proxy`）。
 
 ソースを変えたら `pnpm run serve` を起動し直す（ビルドし直すまで画面に反映されない）。
 
