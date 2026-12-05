@@ -45,6 +45,16 @@ Environment="PYTHONUNBUFFERED=1"
 Environment="VOSK_MODEL_PATH=/opt/vosk-model-ja"
 ```
 
+### 設定（raspi/.env）
+
+NFC サーバーも、画面の起動（`raspi/StartApp.sh`）と同じ `raspi/.env` を読む。リポジトリの `nfc-api.service` は `EnvironmentFile=-/home/livraria/LiVraria/raspi/.env` で読み込む（先頭の `-` は、ファイルがなくても起動に失敗しないための印）。`.env` を変えたら再起動する。
+
+```bash
+sudo systemctl restart nfc-api
+```
+
+systemd が読む `.env` は `名前=値` の形だけで、`export` や `${...}` の展開は使えない。
+
 リポジトリの `nfc-api.service` と `setup.sh --systemd` は `raspi/nfc/` 配下を前提とし、実機とはサービス名・実行パスが異なる。稼働中の `raspi-api.service` を置き換えないよう、そのまま実行せず、適用前にサービス定義を照合する。
 
 ## エンドポイント
