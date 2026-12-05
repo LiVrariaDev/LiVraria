@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+// 通常は空（画面と同じ場所に問い合わせ、Vite の proxy がバックエンドへ転送する）。画面とバックエンドを別の場所から配るときだけ書く
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
 /**
  * /debug/* を管理者キー付きで呼ぶ。401/403/503 は detail 付きの Error にする。

@@ -45,6 +45,16 @@ Environment="PYTHONUNBUFFERED=1"
 Environment="VOSK_MODEL_PATH=/opt/vosk-model-ja"
 ```
 
+### 設定（raspi/.env）
+
+NFC サーバーも、画面の起動（`raspi/StartApp.sh`）と同じ `raspi/.env` を読む。リポジトリの `nfc-api.service` は `EnvironmentFile=-/home/livraria/LiVraria/raspi/.env` で読み込む（先頭の `-` は、ファイルがなくても起動に失敗しないための印）。`.env` を変えたら再起動する。
+
+```bash
+sudo systemctl restart nfc-api
+```
+
+systemd が読む `.env` は `名前=値` の形だけで、`export` や `${...}` の展開は使えない。
+
 リポジトリの `nfc-api.service` と `setup.sh --systemd` は `raspi/nfc/` 配下を前提とし、実機とはサービス名・実行パスが異なる。稼働中の `raspi-api.service` を置き換えないよう、そのまま実行せず、適用前にサービス定義を照合する。
 
 ## エンドポイント
@@ -63,7 +73,7 @@ Environment="VOSK_MODEL_PATH=/opt/vosk-model-ja"
 
 ## 注意事項
 
-- API は同じ端末のブラウザからのみ使う前提で、既定では `127.0.0.1` で待ち受け、CORS は `localhost:5173` 系のみ許可する。フロントエンドを別オリジンで開く場合は `NFC_ALLOWED_ORIGINS`（カンマ区切り）を設定する。
+- API は同じ端末のブラウザからのみ使う前提で、既定では `127.0.0.1` で待ち受け、CORS は `raspi/.env` の `SERVER_URL` のオリジンと `localhost:5173` 系を許可する。`NFC_ALLOWED_ORIGINS`（カンマ区切り）を書けば、それだけを許可する（許可先の決め方は `origins.py`、テストは `backend/.venv/bin/python -m pytest -q raspi/nfc/tests`）。
 - `/speak` は新しい読み上げが来ると再生中の音声を止める（読み上げの重なり防止）。
 - FastAPI バックエンドの既定ポートも 8000 である。同一ホストに両方を置く場合のポート・プロキシ設定は未確認である。
 - `.env` の内容や認証情報はこの文書に記載しない。

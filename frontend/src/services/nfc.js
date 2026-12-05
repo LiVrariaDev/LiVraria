@@ -2,10 +2,8 @@
  * NFC API Server (Mock/Raspi) と通信するためのユーティリティ
  */
 
-// NFCサーバーのベースURL (ローカル開発用)
-// 本番環境（Raspi上）では 'http://localhost:8000' かもしれないが、
-// Viteプロキシ経由ではない（Raspi上の別プロセス）ため、ここでは直接指定するか、設定可能にする必要がある
-// 一旦ハードコード（モック用に合わせて）
+// ラズパイの中の NFC・読み上げサーバー（raspi/nfc/nfc_api_server.py）。
+// 画面を開いている端末自身の localhost で、バックエンドの API（Vite の proxy 経由）とは別のもの
 const NFC_SERVER_URL = 'http://localhost:8000';
 
 /**

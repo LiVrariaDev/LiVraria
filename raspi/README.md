@@ -35,6 +35,8 @@ video=HDMI-A-1:1024x600M@60D video=HDMI-A-2:1920x1080M@60D
 
 `raspi/.env.example` を `raspi/.env` にコピーし、`SERVER_URL` と `PRIMARY_WIDTH`（メイン画面の横幅。実機は 1024）を設定する。
 
+NFC サーバー（systemd の `nfc-api`）も同じ `raspi/.env` を読む（`nfc-api.service` の `EnvironmentFile`）。`.env` を変えたら `sudo systemctl restart nfc-api` で読み直す。systemd が読む `.env` は `名前=値` の形だけで、`export` や `${...}` の展開は使えないため、`.env` にはその形だけを書く。
+
 `raspi/StartApp.sh` は、メイン画面とサブ画面（`/?view=secondary`）の2つのウィンドウを同じ Chromium プロファイルで開き、wmctrl でメインを左画面、サブを右画面（x=`PRIMARY_WIDTH`）に配置してフルスクリーンにする。2つのウィンドウは BroadcastChannel で通信するため、同じプロファイルで起動する必要がある。必要なパッケージは `chromium` と `wmctrl`。
 
 サブ画面を再読み込みしても、メイン画面から現在の状態（ログイン有無、最後の発話）を受け取って元に戻る。

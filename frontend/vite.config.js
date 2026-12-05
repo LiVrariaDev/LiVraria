@@ -36,6 +36,8 @@ export default defineConfig(({ command, isPreview }) => ({
   },
   envDir: path.resolve(__dirname, '..'),
 
+  // 画面は API を相対パスで呼ぶ（VITE_API_BASE_URL を書かない）ので、バックエンドの経路はすべてここで転送する。
+  // vite preview も preview.proxy の既定として同じ設定を使う
   server: {
     https: httpsConfig,
     proxy: {
@@ -60,6 +62,12 @@ export default defineConfig(({ command, isPreview }) => ({
         secure: false,
       },
       '/books': {
+        target: proxyTarget,
+        changeOrigin: true,
+        secure: false,
+      },
+      // デバッグ画面の API（画面そのものは /?view=debug なので、この経路とはぶつからない）
+      '/debug': {
         target: proxyTarget,
         changeOrigin: true,
         secure: false,

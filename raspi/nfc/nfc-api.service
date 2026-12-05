@@ -14,6 +14,8 @@ RestartSec=10
 StandardOutput=journal
 StandardError=journal
 Environment="PYTHONUNBUFFERED=1"
+# 画面の起動（StartApp.sh）と同じ raspi/.env を読む。先頭の - はファイルがなくても起動に失敗しないため
+EnvironmentFile=-/home/livraria/LiVraria/raspi/.env
 
 [Install]
 WantedBy=multi-user.target
