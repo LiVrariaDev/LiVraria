@@ -221,8 +221,9 @@
                             AIからのおすすめ書籍
                         </h2>
                         <div class="flex-1 overflow-y-auto custom-scrollbar pr-2">
+                            <!-- 選書の本（v2 では枠付きの最大3冊。v1 では返った本すべて） -->
                             <div class="grid grid-cols-3 gap-6">
-                                <div v-for="book in suggestedBooks" :key="book.id" @click="selectBook(book.id)"
+                                <div v-for="book in suggestedGroups.picks" :key="book.id" @click="selectBook(book.id)"
                                      class="group cursor-pointer flex flex-col items-center"
                                      :class="{ 'scale-105': selectedBook?.id === book.id }">
                                     <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-all duration-300 border-2"
@@ -231,6 +232,20 @@
                                         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors"></div>
                                     </div>
                                     <h3 class="mt-3 font-bold text-sm text-slate-700 text-center group-hover:text-blue-600 transition-colors line-clamp-2">{{ book.title }}</h3>
+                                </div>
+                            </div>
+                            <!-- 選書のほかに検索で見つかった本（枠も理由もなし）。小さく並べ、押せば同じく本の詳細が開く -->
+                            <div v-if="suggestedGroups.others.length" class="mt-8" data-testid="other-books">
+                                <h3 class="text-sm font-bold text-slate-500 mb-3">ほかにも見つかった本</h3>
+                                <div class="grid grid-cols-6 gap-3">
+                                    <div v-for="book in suggestedGroups.others" :key="book.id" @click="selectBook(book.id)"
+                                         class="group cursor-pointer flex flex-col items-center">
+                                        <div class="relative w-full aspect-[2/3] rounded overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300 border"
+                                             :class="selectedBook?.id === book.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'">
+                                            <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                        </div>
+                                        <p class="mt-1 text-[11px] leading-tight text-slate-600 text-center group-hover:text-blue-600 line-clamp-2">{{ book.title }}</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -318,6 +333,7 @@ import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue';
 import { signOut, getIdToken } from "firebase/auth";
 import { auth } from '../firebaseConfig';
 import { api } from '../services/api'; 
+import { splitRecommendedBooks } from '../services/books';
 import { isRaspiTtsAvailable, speakOnRaspi } from '../services/nfc';
 import BookSearch from './BookSearch.vue';
 import MemberInfoPage from './MemberInfoPage.vue'; 
@@ -445,6 +461,8 @@ const chatHistory = ref([
     { sender: 'ai', text: 'こんにちは！AI司書です。本日はどのようなご用件でしょうか？' }
 ]);
 const suggestedBooks = ref([]);
+// 選書の本と、ほかに見つかった本（v2 の枠の有無で分ける）
+const suggestedGroups = computed(() => splitRecommendedBooks(suggestedBooks.value));
 const selectedBook = ref(null);
 const chatHistoryEl = ref(null);
 

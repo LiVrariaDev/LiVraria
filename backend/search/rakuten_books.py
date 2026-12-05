@@ -4,6 +4,8 @@ import os
 import requests
 import random
 import json
+import threading
+import time
 from pathlib import Path
 
 import pprint
@@ -12,6 +14,56 @@ logger = logging.getLogger("uvicorn.error")
 
 # 外部APIが応答しない場合に端末を待たせ続けないためのタイムアウト（秒）
 HTTP_TIMEOUT = 10
+
+# 楽天 API の呼び出し間隔の制御（プロセス全体で共通）
+RAKUTEN_MIN_INTERVAL = 1.0   # 前の呼び出しから空ける秒数
+RAKUTEN_RETRY_WAIT = 2.0     # 429 のときにやり直すまで待つ秒数（Retry-After があればそれを使う）
+RAKUTEN_RETRY_WAIT_MAX = 5.0
+_rakuten_lock = threading.Lock()
+_rakuten_last_call = None    # 前の呼び出しが終わった時刻（time.monotonic）
+# テストで差し替えるために参照を持つ
+_sleep = time.sleep
+_monotonic = time.monotonic
+
+
+def _retry_wait(response) -> float:
+    try:
+        value = float((getattr(response, "headers", None) or {}).get("Retry-After", ""))
+    except (TypeError, ValueError):
+        return RAKUTEN_RETRY_WAIT
+    return min(max(value, RAKUTEN_MIN_INTERVAL), RAKUTEN_RETRY_WAIT_MAX)
+
+
+def rakuten_get(url: str, headers: dict, params: dict):
+    """楽天 API を呼ぶ。プロセス全体で1本ずつにし、前の呼び出しから RAKUTEN_MIN_INTERVAL 秒以上空ける。
+
+    429 が返ったら少し待って1回だけやり直す。2回目も 429 ならそのレスポンスを返す
+    （呼び出し側の raise_for_status で例外になる）。
+    """
+    global _rakuten_last_call
+    with _rakuten_lock:
+        for attempt in range(2):
+            if _rakuten_last_call is not None:
+                wait = _rakuten_last_call + RAKUTEN_MIN_INTERVAL - _monotonic()
+                if wait > 0:
+                    _sleep(wait)
+            try:
+                response = requests.get(url, headers=headers, params=params, timeout=HTTP_TIMEOUT)
+            finally:
+                _rakuten_last_call = _monotonic()
+            if getattr(response, "status_code", None) == 429 and attempt == 0:
+                wait = _retry_wait(response)
+                logger.warning("[WARNING] Rakuten API returned 429, retrying in %.1fs", wait)
+                _sleep(wait)
+                continue
+            return response
+
+
+def reset_rate_limit() -> None:
+    """テスト用: 前の呼び出しの時刻を忘れる。"""
+    global _rakuten_last_call
+    with _rakuten_lock:
+        _rakuten_last_call = None
 
 RAKUTEN_BOOKTOTAL_ENDPOINT = "https://openapi.rakuten.co.jp/services/api/BooksTotal/Search/20170404"
 RAKUTEN_BOOK_ENDPOINT = "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404"
@@ -53,6 +105,16 @@ def genre_path(genre_id: str | None) -> str:
         first_id = first_id[:-3]
     return ""
 
+def is_book_isbn(isbn) -> bool:
+    """書籍の ISBN（978 / 979 で始まる13桁）なら True。
+
+    楽天の検索結果には、バーゲン本などの ISBN の欄に JAN コード（4528… など）が入った商品が混ざる。
+    図書館の蔵書も引けないので、推薦の候補から除く。
+    """
+    digits = str(isbn or "").replace("-", "").strip()
+    return len(digits) == 13 and digits.isdigit() and digits.startswith(("978", "979"))
+
+
 def rakuten_search_books(keywords: list[str], count: int = 10, genre_id: str = "001", orflag: int = 0) -> list[dict]:
     headers = {
         "accessKey": os.getenv("RAKUTEN_ACCESS_KEY"),
@@ -69,7 +131,7 @@ def rakuten_search_books(keywords: list[str], count: int = 10, genre_id: str = "
         "page": 1,
     }
 
-    response = requests.get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers=headers, params=params, timeout=HTTP_TIMEOUT)
+    response = rakuten_get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers, params)
     response.raise_for_status()
     json_data = response.json().get("Items", [])
     
@@ -82,6 +144,8 @@ def rakuten_search_books(keywords: list[str], count: int = 10, genre_id: str = "
         publisher = item.get("publisherName")
         published_date = item.get("salesDate")  # YYYY-MM-DD形式
         isbn = item.get("isbn")
+        if not is_book_isbn(isbn):
+            continue
         image_url = item.get("largeImageUrl") # 200x200商品画像
         item_url = item.get("itemUrl")
         genre = item.get("booksGenreId")
@@ -121,7 +185,7 @@ def rakuten_search_info(isbn: str) -> dict:
         "page": 1,
     }
 
-    response = requests.get(RAKUTEN_BOOK_ENDPOINT, headers=headers, params=params, timeout=HTTP_TIMEOUT)
+    response = rakuten_get(RAKUTEN_BOOK_ENDPOINT, headers, params)
     response.raise_for_status()
     items = response.json().get("Items", [])
     
@@ -174,7 +238,7 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
     }
 
     try:
-        response = requests.get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers=headers, params=params, timeout=HTTP_TIMEOUT)
+        response = rakuten_get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers, params)
         response.raise_for_status()
         data = response.json()
         json_data = data.get("Items", [])
@@ -183,6 +247,9 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
 
         book_list = []
         for item in json_data:
+            # バーゲン本など、ISBN の欄が ISBN でない商品は除く（図書館の蔵書確認もできないため）
+            if not is_book_isbn(item.get("isbn")):
+                continue
             # 必要な情報を安全に取り出す
             # Vue側で表示しやすいキー名に変換しておく
             medium_image_url = item.get("mediumImageUrl", "").replace("?_ex=120x120", "?_ex=200x200")

@@ -1,10 +1,41 @@
 """search_books が LLM に返す候補リスト（内容紹介・ジャンル・レビュー）と、楽天検索のレビュー取得の検証。"""
 
+import threading
+import time
+
+import pytest
+import requests
 from langchain_core.messages import AIMessage, ToolMessage
 
 import backend.api.llm as llm
 import backend.search.rakuten_books as rakuten_books
 from backend import PROMPT_DEFAULT
+
+
+class _Clock:
+	"""rakuten_books の時刻と sleep の差し替え。sleep した分だけ時刻を進め、待った秒数を記録する。"""
+
+	def __init__(self):
+		self.now = 1000.0
+		self.sleeps = []
+
+	def monotonic(self):
+		return self.now
+
+	def sleep(self, seconds):
+		self.sleeps.append(round(seconds, 3))
+		self.now += seconds
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+	"""楽天の呼び出し間隔を、実際には待たずに検証する。"""
+	fake = _Clock()
+	monkeypatch.setattr(rakuten_books, "_monotonic", fake.monotonic)
+	monkeypatch.setattr(rakuten_books, "_sleep", fake.sleep)
+	rakuten_books.reset_rate_limit()
+	yield fake
+	rakuten_books.reset_rate_limit()
 
 
 # 1. rakuten_search_books がレビュー平均と件数を返す
@@ -24,12 +55,13 @@ def test_rakuten_search_books_returns_review(monkeypatch):
 	item = {
 		"title": "テスト本",
 		"author": "著者A",
+		"isbn": "9784000000001",
 		"booksGenreId": "001004008",
 		"itemCaption": "<b>紹介</b>",
 		"reviewAverage": "4.25",
 		"reviewCount": 12,
 	}
-	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": [item, {"title": "レビューなし"}]}))
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": [item, {"title": "レビューなし", "isbn": "9794000000002"}]}))
 
 	books = rakuten_books.rakuten_search_books(["テスト"])
 
@@ -38,6 +70,48 @@ def test_rakuten_search_books_returns_review(monkeypatch):
 	assert books[0]["genre"] == "001004008"
 	assert books[1]["reviewAverage"] is None
 	assert books[1]["reviewCount"] == 0
+
+
+def test_rakuten_search_books_drops_items_without_book_isbn(monkeypatch):
+	"""バーゲン本など、ISBN の欄が 978 / 979 で始まらない商品は候補に入れない。"""
+	items = [
+		{"title": "普通の本", "isbn": "9784101010014"},
+		{"title": "【バーゲン本】猫の本", "isbn": "4528189812345"},
+		{"title": "979の本", "isbn": "9791234567896"},
+		{"title": "ISBNなし"},
+		{"title": "空のISBN", "isbn": ""},
+		{"title": "桁が足りない", "isbn": "978410101"},
+	]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": items}))
+
+	books = rakuten_books.rakuten_search_books(["猫"])
+
+	assert [b["title"] for b in books] == ["普通の本", "979の本"]
+
+
+def test_rakuten_search_books_random_drops_items_without_book_isbn(monkeypatch):
+	items = [
+		{"title": "本", "isbn": "9784101010014"},
+		{"title": "【バーゲン本】", "isbn": "4528189812345"},
+		{"title": "ISBNなし", "isbn": ""},
+		{"title": "979の本", "isbn": "9791234567896"},
+	]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: _FakeResponse({"Items": items}))
+	monkeypatch.setattr(rakuten_books.random, "shuffle", lambda books: None)
+
+	books = rakuten_books.rakuten_search_books_random(["本"])
+
+	assert [b["title"] for b in books] == ["本", "979の本"]
+
+
+def test_is_book_isbn():
+	assert rakuten_books.is_book_isbn("9784101010014")
+	assert rakuten_books.is_book_isbn("979-1-234-56789-6")
+	assert not rakuten_books.is_book_isbn("4528189812345")
+	assert not rakuten_books.is_book_isbn("4101010013")  # ISBN-10 は楽天の isbn 欄には来ない
+	assert not rakuten_books.is_book_isbn("978410101001X")
+	assert not rakuten_books.is_book_isbn(None)
+	assert not rakuten_books.is_book_isbn("")
 
 
 # 2. genre_path
@@ -178,3 +252,98 @@ def test_rakuten_search_books_random_uses_keyword_and_book_genre(monkeypatch):
 	assert len(books) == 30
 	assert {b["title"] for b in books} == {f"猫の本{i}" for i in range(30)}
 	assert books[0]["mediumImageUrl"].endswith("?_ex=200x200")
+
+
+# 5. 楽天 API の呼び出し間隔と 429 のやり直し
+
+class _HttpResponse:
+	def __init__(self, status_code=200, headers=None, data=None):
+		self.status_code = status_code
+		self.headers = headers or {}
+		self._data = data or {"Items": []}
+
+	def raise_for_status(self):
+		if self.status_code >= 400:
+			raise requests.HTTPError(f"status {self.status_code}")
+
+	def json(self):
+		return self._data
+
+
+def test_rakuten_calls_are_spaced_by_one_second(monkeypatch, clock):
+	calls = []
+
+	def fake_get(url, headers=None, params=None, timeout=None):
+		calls.append(clock.now)
+		clock.now += 0.3  # 通信に 0.3 秒かかる
+		return _HttpResponse()
+
+	monkeypatch.setattr(rakuten_books.requests, "get", fake_get)
+	rakuten_books.rakuten_search_books(["a"])
+	rakuten_books.rakuten_search_books(["b"])
+	clock.now += 5  # 十分に時間が空けば待たない
+	rakuten_books.rakuten_search_books(["c"])
+
+	assert clock.sleeps == [1.0]  # 前の呼び出しの終わりから1秒
+	assert calls[1] - (calls[0] + 0.3) == pytest.approx(1.0)
+	assert len(calls) == 3
+
+
+def test_rakuten_retries_once_after_429(monkeypatch, clock):
+	responses = [_HttpResponse(429), _HttpResponse(200, data={"Items": [{"title": "本", "isbn": "9784000000001"}]})]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: responses.pop(0))
+
+	books = rakuten_books.rakuten_search_books(["猫"])
+
+	assert [b["title"] for b in books] == ["本"]
+	assert clock.sleeps == [rakuten_books.RAKUTEN_RETRY_WAIT]  # 429 のあとの待ちだけ（間隔の待ちはそれに含まれる）
+
+
+def test_rakuten_retry_wait_uses_retry_after(monkeypatch, clock):
+	responses = [_HttpResponse(429, headers={"Retry-After": "3"}), _HttpResponse(200)]
+	monkeypatch.setattr(rakuten_books.requests, "get", lambda *a, **k: responses.pop(0))
+	rakuten_books.rakuten_search_books(["猫"])
+	assert clock.sleeps == [3.0]
+
+	responses[:] = [_HttpResponse(429, headers={"Retry-After": "600"}), _HttpResponse(200)]
+	clock.now += 10
+	rakuten_books.rakuten_search_books(["猫"])
+	assert clock.sleeps[-1] == rakuten_books.RAKUTEN_RETRY_WAIT_MAX  # 長すぎる指定は上限で切る
+
+
+def test_rakuten_gives_up_after_second_429(monkeypatch, clock):
+	calls = []
+
+	def fake_get(*args, **kwargs):
+		calls.append(1)
+		return _HttpResponse(429)
+
+	monkeypatch.setattr(rakuten_books.requests, "get", fake_get)
+	with pytest.raises(requests.HTTPError):
+		rakuten_books.rakuten_search_books(["猫"])
+	assert len(calls) == 2  # やり直しは1回だけ
+
+
+def test_rakuten_lock_serializes_threads(monkeypatch):
+	"""複数のスレッドから呼んでも、楽天への通信は同時に1本だけ。"""
+	monkeypatch.setattr(rakuten_books, "_sleep", lambda seconds: None)
+	active = []
+	peak = []
+	lock = threading.Lock()
+
+	def fake_get(*args, **kwargs):
+		with lock:
+			active.append(1)
+			peak.append(len(active))
+		time.sleep(0.02)
+		with lock:
+			active.pop()
+		return _HttpResponse()
+
+	monkeypatch.setattr(rakuten_books.requests, "get", fake_get)
+	threads = [threading.Thread(target=rakuten_books.rakuten_search_books, args=([str(i)],)) for i in range(5)]
+	for t in threads:
+		t.start()
+	for t in threads:
+		t.join()
+	assert len(peak) == 5 and max(peak) == 1
