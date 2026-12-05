@@ -7,6 +7,7 @@ import { calilBookUrl } from '../services/calil';
 import {
     buildLibrarySystems,
     summarizeAvailability,
+    describeSelectedLibraries,
     availabilityPrecheck,
     MESSAGE_CHOOSE_LIBRARY,
     MESSAGE_NO_LIBRARIES,
@@ -45,7 +46,7 @@ const filteredAllLibraries = computed(() => {
     // キーワードで絞り込み（並びは buildLibrarySystems で名前順になっている）
     if (libFilter.value) {
         const k = libFilter.value.toLowerCase();
-        libs = libs.filter(lib => lib.name.toLowerCase().includes(k));
+        libs = libs.filter(lib => `${lib.name} ${lib.systemName}`.toLowerCase().includes(k));
     }
     return libs;
 });
@@ -320,7 +321,7 @@ const checkAvailability = async (book) => {
             <div>
                 <span class="font-bold">検索対象の図書館:</span>
                 <span v-if="myLibraries.length > 0" class="ml-2">
-                    {{ myLibraries[0].name }}<span v-if="myLibraries[0].label" class="text-xs text-gray-500">（{{ myLibraries[0].label }}）</span> など {{ myLibraries.length }}館
+                    {{ describeSelectedLibraries(myLibraries) }}
                 </span>
                 <span v-else class="ml-2 text-red-500 font-bold">
                     選択されていません

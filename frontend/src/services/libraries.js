@@ -4,6 +4,7 @@
 // 状態が入る。図書館の選択肢はシステム単位で出し、貸出状況は館ごとに並べる。
 
 import { calilBookUrl, calilLibraryUrl } from './calil.js';
+import { PREFECTURES } from './prefectures.js';
 
 /** 移動図書館（BM）。選択肢にも貸出状況にも出さない。 */
 const MOBILE_CATEGORY = 'BM';
@@ -56,10 +57,26 @@ const branchRankKey = (lib) => {
 };
 
 /**
+ * システム名が「都道府県名＋市区町村名」（静岡県静岡市、東京都世田谷区）なら市区町村名（静岡市）、
+ * そうでなければ（県立、国立国会図書館、大学、広域のシステムなど）null。
+ */
+export const municipalityName = (systemname) => {
+  const name = String(systemname || '');
+  const pref = PREFECTURES.find((p) => name.startsWith(p));
+  if (!pref) return null;
+  const rest = name.slice(pref.length);
+  return /^[^・\s]+[市区町村]$/.test(rest) ? rest : null;
+};
+
+/**
  * カーリルの図書館 API の一覧から、選択肢にするシステムの一覧を作る。
  * - 移動図書館（category === 'BM'）と専門図書館（Special_）は除く
  * - 大学図書館（Univ_ / UNIV）は includeUniversity が true のときだけ含める
- * - 代表館の正式名称を表示名にする。並びは名前順
+ * - 表示名（蔵書確認の単位はシステムなので、代表の館は選ばずに自治体の名前で出す）:
+ *   - システム名が「都道府県名＋市区町村名」で館が2つ以上 →「静岡市の図書館」、補足は「12館」
+ *   - 館が1つ → その館の正式名称、補足はシステム名
+ *   - それ以外（県立、大学、広域など）→ 代表館の正式名称、補足は「システム名・ほか N 館」
+ * - 並びは名前順
  *
  * @returns {{systemid: string, name: string, systemName: string, branchCount: number, label: string, isUniversity: boolean, libkeys: string[], mobileLibkeys: string[]}[]}
  */
@@ -99,6 +116,10 @@ export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) =>
       const representative = branches.sort(compareBranches)[0];
       const systemName = representative.systemname || '';
       const branchCount = system.libkeys.length;
+      const municipality = municipalityName(systemName);
+      if (municipality && branchCount >= 2) {
+        return { ...system, name: `${municipality}の図書館`, systemName, branchCount, label: `${branchCount}館` };
+      }
       return {
         ...system,
         name: representative.formal || systemName || system.systemid,
@@ -110,7 +131,18 @@ export const buildLibrarySystems = (libs, { includeUniversity = false } = {}) =>
     .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 };
 
-export const MESSAGE_CHOOSE_LIBRARY = '確認する図書館を選んでください。';
+/**
+ * 検索対象の欄の文言。表示名を max 個まで「、」で並べ、残りは「ほか N か所」。
+ * 「静岡市の図書館、浜松市の図書館 ほか3か所」
+ */
+export const describeSelectedLibraries = (systems, max = 2) => {
+  const list = Array.isArray(systems) ? systems : [];
+  const names = list.slice(0, max).map((s) => s.name).join('、');
+  const rest = list.length - max;
+  return rest > 0 ? `${names} ほか${rest}か所` : names;
+};
+
+export const MESSAGE_CHOOSE_LIBRARY ='確認する図書館を選んでください。';
 export const MESSAGE_NO_LIBRARIES = '地域の図書館情報が取得できませんでした。ユーザー設定の「居住地」が正しく登録されているか確認してください。';
 export const MESSAGE_STOCK_FAILED = '在庫確認に失敗しました。';
 

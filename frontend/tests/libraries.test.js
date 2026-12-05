@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildLibrarySystems, summarizeAvailability, statusClass, availabilityPrecheck } from '../src/services/libraries.js';
+import { buildLibrarySystems, summarizeAvailability, statusClass, availabilityPrecheck, municipalityName, describeSelectedLibraries } from '../src/services/libraries.js';
 import { toIsbn10, calilBookUrl, calilLibraryUrl } from '../src/services/calil.js';
 
 // カーリルの図書館 API の形（必要な項目だけ）
@@ -153,7 +153,10 @@ const REAL = [
   ]),
 ];
 
-test('代表の館: 実データの例で、本館らしい館が選ばれ、入力の並びに依存しない', () => {
+// 13 で自治体のシステムは「○○市の図書館」になったので、代表の館の選び方は広域のシステム名にして確かめる
+const REAL_WIDE = REAL.map((lib) => ({ ...lib, systemname: `${lib.systemname}図書館情報システム` }));
+
+test('代表の館（広域など）: 実データの例で、本館らしい館が選ばれ、入力の並びに依存しない', () => {
   const expected = {
     Shizuoka_Shizuoka: '静岡市立中央図書館',
     Shizuoka_Numazu: '沼津市立図書館',
@@ -162,10 +165,70 @@ test('代表の館: 実データの例で、本館らしい館が選ばれ、入
     Tokyo_Akishima: '昭島市民図書館',
     Hokkaido_Eniwa: '恵庭市立図書館（恵み野本館）',
   };
-  for (const input of [REAL, [...REAL].reverse()]) {
+  for (const input of [REAL_WIDE, [...REAL_WIDE].reverse()]) {
     const names = Object.fromEntries(buildLibrarySystems(input).map((s) => [s.systemid, s.name]));
     assert.deepEqual(names, expected);
   }
-  const shizuoka = buildLibrarySystems(REAL).find((s) => s.systemid === 'Shizuoka_Shizuoka');
-  assert.equal(shizuoka.label, '静岡県静岡市・ほか 3 館');
+  const shizuoka = buildLibrarySystems(REAL_WIDE).find((s) => s.systemid === 'Shizuoka_Shizuoka');
+  assert.equal(shizuoka.label, '静岡県静岡市図書館情報システム・ほか 3 館');
+});
+
+test('13: 「都道府県＋市区町村」のシステムで館が2つ以上なら「○○市の図書館」、補足は館の数', () => {
+  for (const input of [REAL, [...REAL].reverse()]) {
+    const byId = Object.fromEntries(buildLibrarySystems(input).map((s) => [s.systemid, s]));
+    assert.equal(byId.Shizuoka_Shizuoka.name, '静岡市の図書館');
+    assert.equal(byId.Shizuoka_Shizuoka.label, '4館'); // 移動図書館は数えない
+    assert.equal(byId.Tokyo_Nerima.name, '練馬区の図書館');
+    assert.equal(byId.Hokkaido_Eniwa.name, '恵庭市の図書館');
+  }
+});
+
+test('13: 館が1つなら館の正式名称、県立・大学・広域は代表の館の正式名称', () => {
+  const libs = [
+    { systemid: 'Shizuoka_Shimoda', systemname: '静岡県下田市', libkey: '図書館', formal: '下田市立図書館', category: 'MEDIUM' },
+    { systemid: 'Shizuoka_Pref', systemname: '静岡県立図書館', libkey: '中央', formal: '静岡県立中央図書館', category: 'LARGE' },
+    { systemid: 'Hokkaido_Nishiiburi', systemname: '西いぶり広域図書館情報システム', libkey: '伊達', formal: '伊達市立図書館', category: 'MEDIUM' },
+    { systemid: 'Hokkaido_Nishiiburi', systemname: '西いぶり広域図書館情報システム', libkey: '室蘭', formal: '室蘭市図書館', category: 'SMALL' },
+    { systemid: 'Univ_Shizuoka', systemname: '静岡大学', libkey: '本館', formal: '静岡大学附属図書館', category: 'UNIV' },
+    { systemid: 'Univ_Shizuoka', systemname: '静岡大学', libkey: '浜松', formal: '静岡大学附属図書館浜松分館', category: 'UNIV' },
+  ];
+  const byId = Object.fromEntries(buildLibrarySystems(libs, { includeUniversity: true }).map((s) => [s.systemid, s]));
+  assert.equal(byId.Shizuoka_Shimoda.name, '下田市立図書館');
+  assert.equal(byId.Shizuoka_Shimoda.label, '静岡県下田市');
+  assert.equal(byId.Shizuoka_Pref.name, '静岡県立中央図書館');
+  assert.equal(byId.Hokkaido_Nishiiburi.name, '伊達市立図書館');
+  assert.equal(byId.Hokkaido_Nishiiburi.label, '西いぶり広域図書館情報システム・ほか 1 館');
+  assert.equal(byId.Univ_Shizuoka.name, '静岡大学附属図書館');
+});
+
+test('13: システム名から市区町村名を取り出す', () => {
+  assert.equal(municipalityName('静岡県静岡市'), '静岡市');
+  assert.equal(municipalityName('東京都世田谷区'), '世田谷区');
+  assert.equal(municipalityName('北海道札幌市'), '札幌市');
+  assert.equal(municipalityName('京都府京都市'), '京都市');
+  assert.equal(municipalityName('東京都檜原村'), '檜原村');
+  assert.equal(municipalityName('静岡県立図書館'), null);
+  assert.equal(municipalityName('国立国会図書館'), null);
+  assert.equal(municipalityName('西いぶり広域図書館情報システム'), null);
+  assert.equal(municipalityName('北海道釧路町・せちり図書室'), null);
+  assert.equal(municipalityName('静岡県'), null);
+  assert.equal(municipalityName(''), null);
+});
+
+test('13: 検索対象の欄は表示名を2つまで並べ、残りは「ほか N か所」', () => {
+  const s = (name) => ({ name });
+  assert.equal(describeSelectedLibraries([s('静岡市の図書館')]), '静岡市の図書館');
+  assert.equal(describeSelectedLibraries([s('静岡市の図書館'), s('浜松市の図書館')]), '静岡市の図書館、浜松市の図書館');
+  assert.equal(
+    describeSelectedLibraries([s('静岡市の図書館'), s('浜松市の図書館'), s('下田市立図書館'), s('静岡県立中央図書館'), s('沼津市の図書館')]),
+    '静岡市の図書館、浜松市の図書館 ほか3か所',
+  );
+  assert.equal(describeSelectedLibraries([]), '');
+});
+
+test('13: 貸出状況の見出しは選択肢と同じ表示名', () => {
+  const systems = buildLibrarySystems(REAL).filter((s) => s.systemid === 'Shizuoka_Shizuoka');
+  const [entry] = summarizeAvailability({ Shizuoka_Shizuoka: { status: 'OK', libkey: { 静岡市立中央図書館: '貸出可' } } }, systems, '9784101010014');
+  assert.equal(entry.name, '静岡市の図書館');
+  assert.equal(entry.branches[0].libkey, '静岡市立中央図書館');
 });
