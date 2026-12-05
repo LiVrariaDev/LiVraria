@@ -15,18 +15,14 @@ import tempfile
 from smartcard.System import readers
 from smartcard.util import toHexString
 
+from origins import allowed_origins
+
 # 端末のブラウザ（同じ Raspberry Pi 上）からのみ使う前提。
 # 外部から読み上げやカード読み取りを操作されないよう、待ち受けとオリジンを絞る。
 NFC_HOST = os.getenv("NFC_HOST", "127.0.0.1")
 NFC_PORT = int(os.getenv("NFC_PORT", "8000"))
-ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv(
-        "NFC_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173",
-    ).split(",")
-    if origin.strip()
-]
+# NFC_ALLOWED_ORIGINS がなければ SERVER_URL（raspi/.env）のオリジンと既定（localhost:5173 など）を許可する
+ALLOWED_ORIGINS = allowed_origins(os.environ)
 MAX_SPEAK_CHARS = 1000
 MAX_NFC_TIMEOUT = 60
 
