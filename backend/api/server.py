@@ -19,7 +19,7 @@ from langchain_core.messages import messages_to_dict
 
 from .models import ChatRequest, ChatResponse, Personal, ChatStatus, UserStatus, NfcIdRequest, UserUpdate
 from .datastore import DataStore
-from .llm import llm_chat, FALLBACK_MESSAGES
+from .llm import llm_chat, get_graph_version, FALLBACK_MESSAGES
 from .trace_store import current_trace_id, current_turn, get_trace_store, install_log_filter
 from .auth import get_current_user_id, verify_device_key, device_key_configured
 from . import LLM_BACKEND
@@ -350,13 +350,18 @@ class Server:
 
 			if store is not None:
 				turn = store.start_turn(trace_id, session_id, user_id, message)
+				turn.graph = get_graph_version()
 				turn_token = current_turn.set(turn)
+
+			# 会話グラフ v2 が読み書きする状態（読書プロフィールなど）。v1 では変更されない
+			conversation_state = self.data_store.get_conversation_state(session_id)
 
 			response_text, new_history, recommended_books, current_expression = llm_chat(
 				prompt_file,
 				message,
 				history,
-				ai_insight=self._build_user_context(user) if user else ""
+				ai_insight=self._build_user_context(user) if user else "",
+				conversation_state=conversation_state,
 			)
 			failed = response_text in FALLBACK_MESSAGES
 
@@ -368,6 +373,7 @@ class Server:
 
 			# メモリ上の履歴を更新（ディスク書き込みは close/pause 時に行う）
 			self.data_store.update_history(session_id, new_history)
+			self.data_store.update_conversation_state(session_id, conversation_state)
 
 			logger.info(f"[DEBUG] chat_prompt: session={session_id}, books={len(recommended_books)}, expression={current_expression}")
 			return ChatResponse(

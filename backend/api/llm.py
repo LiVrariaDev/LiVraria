@@ -496,6 +496,18 @@ def get_graph_mermaid() -> str:
 
 # Chat Functions
 
+GRAPH_VERSIONS = ("v1", "v2")
+
+
+def get_graph_version() -> str:
+	"""LIVRARIA_GRAPH の値（"v1" / "v2"）。未設定や不正な値なら v1。"""
+	value = (os.getenv("LIVRARIA_GRAPH") or "v1").strip().lower()
+	if value not in GRAPH_VERSIONS:
+		logger.warning("[WARNING] Unknown LIVRARIA_GRAPH=%r, using v1", value)
+		return "v1"
+	return value
+
+
 def llm_chat(
 	prompt_file: str,
 	message: str,
@@ -503,7 +515,8 @@ def llm_chat(
 	ai_insight: Optional[str] = None,
 	model: Optional[str] = None,
 	temperature: float = 0.3,
-	max_tokens: int = 1024
+	max_tokens: int = 1024,
+	conversation_state: Optional[dict] = None,
 ) -> tuple[str, List[BaseMessage], List[dict]]:
 	"""
 	LangGraphを使ったチャット対話
@@ -516,10 +529,17 @@ def llm_chat(
 		model: 使用するLLMバックエンド
 		temperature: 温度パラメータ
 		max_tokens: 最大トークン数
+		conversation_state: 会話グラフ v2 が読み書きする状態 {"profile", "last_picks"}（v1 では使わない）
 		
 	Returns:
 		(応答テキスト, 更新された履歴(List[BaseMessage]), 推薦された書籍リスト)
 	"""
+	if get_graph_version() == "v2":
+		# v2 は graph_v2.py にまとめている。プロンプトは prompts/v2/ を使い、prompt_file は使わない
+		from backend.api.graph_v2 import llm_chat_v2
+		return llm_chat_v2(message, history, ai_insight=ai_insight, model=model,
+		                   temperature=temperature, conversation_state=conversation_state)
+
     # ローカルステート初期化 (スレッドセーフかつ複数回検索に対応)
 	search_results_state = {}     # 全検索結果の累積 (ID -> BookDict)
 	recommended_books_state = []  # 推薦された本のリスト
