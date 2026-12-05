@@ -2,7 +2,17 @@
 import { ref, onMounted, computed, nextTick, watch } from 'vue';
 import { getAuth } from 'firebase/auth';
 import { api } from '../services/api';
-import QRCode from 'qrcode';
+import QrCode from './QrCode.vue';
+import { calilBookUrl } from '../services/calil';
+import {
+    buildLibrarySystems,
+    summarizeAvailability,
+    describeSelectedLibraries,
+    availabilityPrecheck,
+    MESSAGE_CHOOSE_LIBRARY,
+    MESSAGE_NO_LIBRARIES,
+    MESSAGE_STOCK_FAILED,
+} from '../services/libraries';
 
 // 既存の変数...
 const query = ref(''); // 初期値は空にする（onMountedで設定）
@@ -11,34 +21,51 @@ const books = ref([]);
 const loading = ref(false);
 const error = ref(null);
 
-// 図書館関連の変数
-const myLibraries = ref([]); // 【検索対象】に選ばれた図書館リスト
-const allLibraries = ref([]); // 【県内の全】公立図書館リスト（ここから選ぶ）
+// 図書館関連の変数（カーリルの「システム」単位。例: ○○市立図書館。分館や移動図書館は選択肢に出さない）
+const LIBRARY_FETCH_LIMIT = 2000; // 県内の図書館（館単位）をまとめて取る
+const INITIAL_SYSTEMS = 5;        // 最初に検索対象にしておくシステムの数
+const rawLibraries = ref([]);     // カーリルの図書館 API の結果（館単位）
+const includeUniversity = ref(false); // 大学図書館も選択肢に出すか（既定はオフ）
+const myLibraries = ref([]); // 【検索対象】に選ばれたシステムのリスト
+// 【県内の全】システムのリスト（ここから選ぶ）
+const allLibraries = computed(() => buildLibrarySystems(rawLibraries.value, { includeUniversity: includeUniversity.value }));
 
 const availability = ref(null);
 const checkingStock = ref(false);
 const selectedBook = ref(null);
+const stockMessage = ref(''); // 蔵書確認ができなかったときの画面内のメッセージ（alert は端末で閉じにくい）
 
-// ★追加：図書館設定モーダル用の変数
+// 図書館設定モーダル用の変数
 const showLibModal = ref(false); // 設定画面の開閉
 const libFilter = ref(''); // 図書館検索用のキーワード
 
-// ★追加：設定画面で表示する図書館リスト（検索＋ソート）
+// 設定画面で表示する図書館リスト（検索＋ソート）
 const filteredAllLibraries = computed(() => {
     let libs = allLibraries.value;
     
-    // 1. キーワードで絞り込み
+    // キーワードで絞り込み（並びは buildLibrarySystems で名前順になっている）
     if (libFilter.value) {
         const k = libFilter.value.toLowerCase();
-        libs = libs.filter(lib => lib.formal.toLowerCase().includes(k));
+        libs = libs.filter(lib => `${lib.name} ${lib.systemName}`.toLowerCase().includes(k));
     }
-    
-    // 2. 名前順（五十音順っぽい感じ）にソート
-    // 日本語のソートは localeCompare を使うとそこそこ綺麗に並ぶよ
-    return libs.slice().sort((a, b) => a.formal.localeCompare(b.formal, 'ja'));
+    return libs;
 });
 
-// ★追加：図書館の選択・解除を切り替える関数
+// 大学図書館の表示をオフにしたら、選んでいた大学図書館も検索対象から外す
+watch(includeUniversity, (on) => {
+    if (!on) myLibraries.value = myLibraries.value.filter(lib => !lib.isUniversity);
+});
+
+// 都道府県の図書館を取り、システム単位の選択肢にする。検索対象が空なら先頭のいくつかを入れておく
+const loadLibraries = async (pref, token) => {
+    const libs = await api.searchLibraries(pref, LIBRARY_FETCH_LIMIT, token);
+    rawLibraries.value = Array.isArray(libs) ? libs : [];
+    if (myLibraries.value.length === 0) {
+        myLibraries.value = allLibraries.value.filter(lib => !lib.isUniversity).slice(0, INITIAL_SYSTEMS);
+    }
+};
+
+// 図書館の選択・解除を切り替える関数
 const toggleLibrary = (lib) => {
     const index = myLibraries.value.findIndex(l => l.systemid === lib.systemid);
     if (index >= 0) {
@@ -48,7 +75,7 @@ const toggleLibrary = (lib) => {
     }
 };
 
-// ★追加：その図書館が選択済みかどうか判定する関数
+// その図書館が選択済みかどうか判定する関数
 const isSelected = (lib) => {
     return myLibraries.value.some(l => l.systemid === lib.systemid);
 };
@@ -60,7 +87,6 @@ const uniRecord = ref({});       // CiNii の書誌
 const uniHolders = ref([]);      // 居住都道府県の所蔵館
 const uniLoading = ref(false);
 const uniError = ref('');
-const uniQrCode = ref('');
 
 const closeUniversity = () => {
   uniBook.value = null;
@@ -71,7 +97,6 @@ const checkUniversity = async (book) => {
   uniRecord.value = {};
   uniHolders.value = [];
   uniError.value = '';
-  uniQrCode.value = '';
   uniLoading.value = true;
 
   try {
@@ -87,9 +112,6 @@ const checkUniversity = async (book) => {
     // 版違いなどで複数ヒットした場合は所蔵館数が最も多いものを使う
     const record = records.reduce((a, b) => ((b.owner_count || 0) > (a.owner_count || 0) ? b : a));
     uniRecord.value = record;
-    if (record.url) {
-      uniQrCode.value = await QRCode.toDataURL(record.url).catch(() => '');
-    }
     uniHolders.value = await api.searchUniversityHolders(record.ncid, userPref.value, token);
   } catch (e) {
     console.error('University library search failed:', e);
@@ -143,35 +165,7 @@ onMounted(async () => {
         
         console.log(`User prefecture: ${pref}`);
 
-        // 一気に2000件とってくる
-        const libs = await api.searchLibraries(pref, 2000, token);
-        
-        if (Array.isArray(libs)) {
-            // 重複排除などはそのまま
-            const uniqueLibsMap = new Map();
-            libs.forEach(lib => {
-                if (!uniqueLibsMap.has(lib.systemid)) {
-                    uniqueLibsMap.set(lib.systemid, lib);
-                }
-            });
-            const uniqueLibs = Array.from(uniqueLibsMap.values());
-
-            // 公立図書館だけに絞る
-            const publicLibs = uniqueLibs.filter(lib => 
-                !lib.systemid.startsWith('Special_') && 
-                !lib.systemid.startsWith('Univ_')
-            );
-
-            // ★変更点：
-            // ここでいきなり slice(0, 10) せず、まずは全リストに保存する
-            allLibraries.value = publicLibs;
-
-            // 初期値として、とりあえず上位5件だけを「検索対象」に入れておく（空だと困るから）
-            // ユーザーがあとで変更できる
-            myLibraries.value = publicLibs.slice(0, 5);
-            
-            console.log("All Public Libraries:", allLibraries.value);
-        }
+        await loadLibraries(pref, token);
     }
   } catch (e) {
     console.error("Setup failed:", e);
@@ -189,7 +183,7 @@ const searchBooks = async () => {
   selectedBook.value = null;
 
   try {
-    // ★追加: 現在のユーザーを取得してトークンを発行する
+    // 現在のユーザーを取得してトークンを発行する
     const auth = getAuth();
     const user = auth.currentUser;
     if (!user) {
@@ -200,10 +194,10 @@ const searchBooks = async () => {
     // APIを呼び出して本を検索
     const result = await api.searchBooks(query.value, token, semanticSearch.value);
     
-    // ★ここを追加：コンソールで中身を見てみる（F12のConsoleタブで確認してね）
+    // コンソールで中身を見てみる（F12のConsoleタブで確認してね）
     console.log("検索結果の生データ:", result);
 
-    // ★修正：データの構造に合わせて取り出し方を変える
+    // データの構造に合わせて取り出し方を変える
     if (Array.isArray(result)) {
         // パターンA: Python側ですでにリストに整形されている場合（こっちの可能性が高い）
         books.value = result;
@@ -230,8 +224,14 @@ const searchBooks = async () => {
 
 // 特定の本の図書館在庫を確認する関数
 const checkAvailability = async (book) => {
-  // ★追加: もし図書館リストがまだ空なら、ここで再取得を試みる（保険）
-  if (myLibraries.value.length === 0) {
+  stockMessage.value = '';
+  const precheck = () => availabilityPrecheck({
+      rawCount: rawLibraries.value.length,
+      selectedCount: myLibraries.value.length,
+  });
+
+  // 図書館の一覧がまだ取れていないときだけ、ここで取り直す
+  if (precheck() === 'reload') {
       console.log("図書館リストが空のため、再取得を試みます...");
       try {
           const auth = getAuth();
@@ -244,21 +244,24 @@ const checkAvailability = async (book) => {
               
               console.log(`Retry fetching libraries for: ${pref}`);
               
-              // 範囲を広げて検索
-              const allLibs = await api.searchLibraries(pref, 50, token);
-              
-              // 公立図書館だけに絞る
-              const publicLibs = allLibs.filter(lib => !lib.systemid.startsWith('Special_'));
-              myLibraries.value = publicLibs.slice(0, 10);
+              // 最初の読み込みと同じ絞り込み（システム単位、移動図書館を除く）
+              await loadLibraries(pref, token);
           }
       } catch (e) {
           console.error("再取得に失敗:", e);
       }
   }
 
-  // それでもダメならアラートを出す
-  if (myLibraries.value.length === 0) {
-    alert("地域の図書館情報が取得できませんでした。\nユーザー設定の「居住地」が正しく登録されているか確認してください。");
+  const next = precheck();
+  // 取り直しても一覧が取れなかった
+  if (next === 'reload') {
+    stockMessage.value = MESSAGE_NO_LIBRARIES;
+    return;
+  }
+  // 一覧はあるのに利用者が全部外した。勝手に選び直さず、図書館の設定を開く
+  if (next === 'choose') {
+    stockMessage.value = MESSAGE_CHOOSE_LIBRARY;
+    showLibModal.value = true;
     return;
   }
 
@@ -277,60 +280,13 @@ const checkAvailability = async (book) => {
     
     const result = await api.checkBookAvailability(book.isbn, systemIds, token);
     
-    // カーリルのレスポンスを解析
-    const statusMap = [];
-    
-    // ★修正: result.books の中から ISBN を探すように変更
-    // (念のため result.books があるかチェックを入れています)
-    const bookData = result.books ? result.books[book.isbn] : result[book.isbn]; 
-
-    if (bookData) {
-        myLibraries.value.forEach(lib => {
-            const libStatus = bookData[lib.systemid];
-            if (libStatus) {
-                let statusText = '';
-                let colorClass = '';
-
-                // ★ここを修正: status='OK' だけで判断せず、必ず libkey の中身を見る
-                const libkeys = libStatus.libkey || {};
-                const values = Object.values(libkeys);
-
-                if (values.length === 0) {
-                    // libkeyが空っぽ = その図書館には本がない
-                    statusText = '蔵書なし';
-                    colorClass = 'text-gray-400';
-                } else {
-                    // 何かしらのデータがある場合
-                    if (values.some(v => v === '貸出可')) {
-                        // ひとつでも「貸出可」があればOK
-                        statusText = '貸出可';
-                        colorClass = 'text-green-600 font-bold';
-                    } else {
-                        // 本はあるけど、全部貸出中や館内閲覧のみの場合
-                        statusText = '貸出中など';
-                        colorClass = 'text-red-500';
-                    }
-                }
-
-                // (補足) もしバックエンドの処理がタイムアウトして 'Running' のまま返ってきた場合の保険
-                if (libStatus.status === 'Running') {
-                    statusText = '確認中...';
-                    colorClass = 'text-yellow-600';
-                }
-
-                statusMap.push({
-                    name: lib.formal, // 図書館の正式名称
-                    status: statusText,
-                    class: colorClass
-                });
-            }
-        });
-    }
-    availability.value = statusMap;
+    // カーリルのレスポンスを、選んだシステムごと・館ごとの表示にする（移動図書館の館は除く）
+    const bookData = result.books ? result.books[book.isbn] : result[book.isbn];
+    availability.value = summarizeAvailability(bookData, myLibraries.value, book.isbn);
 
   } catch (e) {
     console.error(e);
-    alert("在庫確認に失敗しました。");
+    stockMessage.value = MESSAGE_STOCK_FAILED;
   } finally {
     checkingStock.value = false;
   }
@@ -365,7 +321,7 @@ const checkAvailability = async (book) => {
             <div>
                 <span class="font-bold">検索対象の図書館:</span>
                 <span v-if="myLibraries.length > 0" class="ml-2">
-                    {{ myLibraries[0].formal }} など {{ myLibraries.length }}館
+                    {{ describeSelectedLibraries(myLibraries) }}
                 </span>
                 <span v-else class="ml-2 text-red-500 font-bold">
                     選択されていません
@@ -378,6 +334,9 @@ const checkAvailability = async (book) => {
                 設定を変更
             </button>
         </div>
+        <p v-if="stockMessage && !selectedBook && !showLibModal" class="mt-2 p-3 bg-red-50 border-l-4 border-red-400 text-sm text-red-700 rounded" role="alert" data-testid="stock-message">
+            {{ stockMessage }}
+        </p>
     </div>
 
     <div v-if="error" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6" role="alert">
@@ -417,16 +376,23 @@ const checkAvailability = async (book) => {
         <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full h-[80vh] flex flex-col animate-fade-in-up">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
                 <h3 class="font-bold text-lg">検索する図書館を選ぶ</h3>
-                <button @click="showLibModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
+                <button @click="showLibModal = false" class="text-gray-400 hover:text-gray-600" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="p-4 border-b bg-white">
-                <input 
-                    v-model="libFilter" 
+                <p v-if="stockMessage && myLibraries.length === 0" class="mb-3 p-3 bg-red-50 border-l-4 border-red-400 text-sm text-red-700 rounded" role="alert">
+                    {{ stockMessage }}
+                </p>
+                <input
+                    v-model="libFilter"
                     type="text" 
                     placeholder="図書館名で絞り込み（例: 長泉、沼津...）" 
                     class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                <label class="mt-3 flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+                    <input v-model="includeUniversity" type="checkbox" class="w-4 h-4 accent-blue-600" data-testid="include-university" />
+                    大学図書館も表示する
+                </label>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4 bg-gray-50">
@@ -441,15 +407,19 @@ const checkAvailability = async (book) => {
                         class="p-3 rounded border cursor-pointer transition-colors flex items-center justify-between"
                         :class="isSelected(lib) ? 'bg-blue-100 border-blue-500 text-blue-900' : 'bg-white border-gray-200 hover:bg-gray-100'"
                     >
-                        <span class="text-sm font-medium">{{ lib.formal }}</span>
-                        <span v-if="isSelected(lib)" class="text-blue-600 font-bold">✓</span>
+                        <span class="text-sm font-medium">
+                            {{ lib.name }}
+                            <span v-if="lib.label" class="text-xs text-gray-500">（{{ lib.label }}）</span>
+                            <span v-if="lib.isUniversity" class="ml-1 text-xs text-indigo-600">（大学）</span>
+                        </span>
+                        <span v-if="isSelected(lib)"><svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="選択済み"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
                     </div>
                 </div>
             </div>
 
             <div class="p-4 border-t bg-white rounded-b-xl flex justify-between items-center">
                 <span class="text-sm text-gray-600">
-                    現在 {{ myLibraries.length }} 館を選択中
+                    現在 {{ myLibraries.length }} 件の図書館を選択中
                 </span>
                 <button 
                     @click="showLibModal = false" 
@@ -462,7 +432,7 @@ const checkAvailability = async (book) => {
     </div>
 
     <div v-if="selectedBook" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" @click.self="selectedBook = null">
-        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-fade-in-up">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto animate-fade-in-up">
             <div class="p-6">
                 <div v-if="checkingStock" class="flex flex-col items-center justify-center py-8">
                     <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-500 mb-2"></div>
@@ -471,15 +441,37 @@ const checkAvailability = async (book) => {
 
                 <div v-else-if="availability && availability.length > 0" class="space-y-3">
                     <p class="text-sm text-gray-500 mb-2">あなたの地域の図書館状況:</p>
-                    <div v-for="(lib, index) in availability" :key="index" class="flex justify-between items-center p-3 bg-gray-50 rounded border border-gray-100">
-                        <span class="font-medium text-gray-700">{{ lib.name }}</span>
-                        <span :class="lib.class">{{ lib.status }}</span>
+                    <!-- システム（○○市立図書館）ごとに、館ごとの状態を並べる。館名はカーリルの館のページへのリンク（押すと QR） -->
+                    <div v-for="system in availability" :key="system.systemid" class="p-3 bg-gray-50 rounded border border-gray-100" data-testid="availability-system">
+                        <div class="flex justify-between items-center gap-2">
+                            <a :href="system.url" class="font-medium text-blue-700 underline underline-offset-2">{{ system.name }}</a>
+                            <span v-if="system.state === 'none'" class="text-gray-400">蔵書なし</span>
+                            <span v-else-if="system.state === 'running'" class="text-yellow-600">確認中...</span>
+                            <span v-else-if="system.state === 'error'" class="text-gray-400">確認できませんでした</span>
+                        </div>
+                        <ul v-if="system.branches.length" class="mt-2 space-y-1">
+                            <li v-for="branch in system.branches" :key="branch.libkey" class="flex justify-between items-center pl-3 text-sm">
+                                <a :href="branch.url" class="text-blue-700 underline underline-offset-2">{{ branch.libkey }}</a>
+                                <span :class="branch.class">{{ branch.status }}</span>
+                            </li>
+                        </ul>
+                        <p v-if="system.reserveUrl && system.state === 'found'" class="mt-2 pl-3 text-sm">
+                            <a :href="system.reserveUrl" class="text-blue-700 underline underline-offset-2">予約のページ</a>
+                        </p>
                     </div>
                 </div>
 
+                    <div v-else-if="stockMessage" class="text-center py-6 text-red-600" role="alert">
+                        <p>{{ stockMessage }}</p>
+                    </div>
                     <div v-else class="text-center py-6 text-gray-500">
                         <p>この地域の図書館には蔵書情報が見つかりませんでした。</p>
                     </div>
+                    <!-- カーリル API の利用条件: 図書館名・貸出状況を出すときはカーリルへのリンクを貼る -->
+                    <p v-if="!checkingStock && availability" class="mt-4 text-xs text-gray-500 text-right" data-testid="calil-credit">
+                        図書館の蔵書情報:
+                        <a :href="calilBookUrl(selectedBook.isbn)" class="text-blue-700 underline underline-offset-2">カーリル</a>
+                    </p>
                 </div>
             </div>
         </div>
@@ -492,7 +484,7 @@ const checkAvailability = async (book) => {
                     <p class="text-xs text-indigo-600 font-bold">大学図書館の所蔵（CiNii Books）</p>
                     <h3 class="font-bold text-lg leading-tight line-clamp-2">{{ uniBook.title }}</h3>
                 </div>
-                <button @click="closeUniversity" class="text-gray-400 hover:text-gray-600 font-bold text-xl ml-4">✕</button>
+                <button @click="closeUniversity" class="text-gray-400 hover:text-gray-600 ml-4" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4">
@@ -512,9 +504,10 @@ const checkAvailability = async (book) => {
                             <p><span class="font-bold">{{ userPref }}</span> の所蔵館: {{ uniHolders.length }} 館</p>
                             <p class="text-xs text-gray-400">利用条件（学外者の利用可否など）は各図書館のWebサイトでご確認ください。</p>
                         </div>
-                        <div v-if="uniQrCode" class="text-center flex-shrink-0">
-                            <img :src="uniQrCode" alt="CiNii Books のページ" class="w-24 h-24">
-                            <p class="text-xs text-gray-400">スマホで詳細を見る</p>
+                        <!-- CiNii のページの QR とリンク（リンクを押すと ExternalLinkQr の大きな QR が出る） -->
+                        <div v-if="uniRecord.url" class="text-center flex-shrink-0">
+                            <QrCode :url="uniRecord.url" :size="96" alt="CiNii Books のページのQRコード" />
+                            <a :href="uniRecord.url" class="text-xs text-blue-700 underline underline-offset-2">CiNii Books のページ</a>
                         </div>
                     </div>
 

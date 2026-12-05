@@ -227,6 +227,33 @@ def test_llm_chat_search_candidates_include_details(monkeypatch):
 	assert recommended[0]["reviewCount"] == 20
 
 
+# 本の検索画面（rakuten_search_books_random）は BooksTotal を keyword ＋ 本のジャンルで引く
+# （BooksBook の title では書名の一致しか当たらず、「猫」で11件・ISBN のない商品を除くと3件だった）
+
+def test_rakuten_search_books_random_uses_keyword_and_book_genre(monkeypatch):
+	calls = []
+	items = [{"title": f"猫の本{i}", "author": "著者", "isbn": f"97840000000{i:02d}", "mediumImageUrl": "https://img/x.jpg?_ex=120x120"} for i in range(30)]
+
+	def fake_get(url, headers=None, params=None, timeout=None):
+		calls.append((url, params))
+		return _FakeResponse({"count": 47206, "Items": items})
+
+	monkeypatch.setattr(rakuten_books.requests, "get", fake_get)
+
+	books = rakuten_books.rakuten_search_books_random(["猫"])
+
+	url, params = calls[0]
+	assert url == rakuten_books.RAKUTEN_BOOKTOTAL_ENDPOINT
+	assert params["keyword"] == "猫"
+	assert params["booksGenreId"] == "001"
+	assert params["sort"] == "sales"
+	assert params["hits"] == 30
+	assert "title" not in params
+	assert len(books) == 30
+	assert {b["title"] for b in books} == {f"猫の本{i}" for i in range(30)}
+	assert books[0]["mediumImageUrl"].endswith("?_ex=200x200")
+
+
 # 5. 楽天 API の呼び出し間隔と 429 のやり直し
 
 class _HttpResponse:

@@ -59,6 +59,7 @@ Vite の `VITE_` 変数はブラウザ向けビルドに埋め込まれる。公
 | `LIVRARIA_DEBUG` | `true` のとき、デバッグ API（`/debug/*`）を有効にし、会話のトレースを記録する。開発用 PC でのみ `true` にする。既定は `false`。 |
 | `LIVRARIA_ADMIN_KEY` | デバッグ API の管理者キー（`X-Admin-Key` ヘッダー）。`LIVRARIA_DEVICE_KEY` とは別の値にする。未設定時、デバッグ API は 503 を返す。 |
 | `LIVRARIA_TRACE_LIMIT` | メモリに残すトレースのターン数。既定は 500。 |
+| `CALIL_API_KEY` | カーリル API（公共図書館の一覧と蔵書確認）のアプリケーションキー。未設定時は図書館の検索と蔵書確認が使えず、呼ばれるたびに「CALIL_API_KEY is not set」のエラーをログに出す。 |
 | `CINII_APPID` | CiNii Books API（大学図書館検索）のアプリケーション ID。未設定時は大学図書館検索が 503 を返す。 |
 | `LIVRARIA_DATA_DIR` | JSON データの保存先。既定は `backend/api/data`。 |
 | `LLM_BACKEND` | 現行運用は `gemini`。未指定時も `gemini` となる。`ollama` を指定する実装はあるが、運用対象外である。 |

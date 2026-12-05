@@ -137,6 +137,50 @@ def test_semantic_search_uses_extracted_keywords(client, monkeypatch):
 	assert response.json() == [{"keywords": ["宇宙", "SF"]}]
 
 
+@pytest.mark.parametrize("requested, expected", [(2000, 2000), (5000, 2000), (0, 1), (50, 50)])
+def test_library_search_limit_allows_whole_prefecture(client, monkeypatch, requested, expected):
+	"""図書館の選択肢をシステム単位で作るため、県内の全館（分館を含む）を取れるようにする。"""
+	calls = []
+	monkeypatch.setattr(search_router, "search_libraries", lambda pref, limit: calls.append((pref, limit)) or [])
+	assert client.get("/search/libraries", params={"pref": "東京都", "limit": requested}).status_code == 200
+	assert calls == [("東京都", expected)]
+
+
+def test_calil_without_api_key_logs_clear_error(monkeypatch, caplog):
+	"""CALIL_API_KEY がなければ、カーリルを呼ばず、設定されていないことが分かるエラーをログに出す。"""
+	from backend.search import calil
+	monkeypatch.delenv("CALIL_API_KEY", raising=False)
+	monkeypatch.setattr(calil.requests, "get", lambda *a, **k: pytest.fail("Calil should not be called"))
+
+	with caplog.at_level("ERROR", logger="uvicorn.error"):
+		assert calil.search_libraries("東京都", 10) == []
+		assert calil.search_books("9784101010014", "Tokyo_Pref") == {"error": calil.MESSAGE_NO_API_KEY}
+
+	errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+	assert len(errors) == 2 and all("CALIL_API_KEY is not set" in m for m in errors)
+	assert not hasattr(calil, "DEMO_API_KEY")
+
+
+def test_calil_uses_api_key_from_env(monkeypatch):
+	from backend.search import calil
+	monkeypatch.setenv("CALIL_API_KEY", " my-key ")
+	sent = []
+
+	class _Response:
+		ok = True
+
+		def raise_for_status(self):
+			pass
+
+		def json(self):
+			return {"continue": 0, "books": {}}
+
+	monkeypatch.setattr(calil.requests, "get", lambda url, headers=None, params=None, timeout=None: sent.append(params) or _Response())
+	calil.search_libraries("東京都", 10)
+	calil.search_books("9784101010014", "Tokyo_Pref")
+	assert [p["appkey"] for p in sent] == ["my-key", "my-key"]
+
+
 def test_cors_does_not_allow_arbitrary_origin(client):
 	response = client.options(
 		"/users/alice",

@@ -1,11 +1,9 @@
 <template>
-  <!-- 修正：上下に十分な余白(py-12)を追加してスクロールしやすくする -->
-  <div class="flex items-center justify-center min-h-screen py-12 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 font-sans">
-    
-    <!-- 背景装飾（スクロールしても位置が固定されるように fixed に変更） -->
-    <div class="fixed top-20 left-20 w-72 h-72 bg-white rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
-    <div class="fixed top-40 right-20 w-72 h-72 bg-yellow-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
-    <div class="fixed -bottom-8 left-40 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+  <!-- 上下に十分な余白(py-12)を取ってスクロールしやすくする。背景はメイン画面と同じ写真に濃い紺の半透明を重ねる -->
+  <div class="relative flex items-center justify-center min-h-screen py-12 font-sans bg-[#0B1026]">
+    <div class="fixed inset-0 z-0 bg-cover bg-center"
+         :style="{ backgroundImage: `linear-gradient(rgba(10, 20, 40, 0.6), rgba(10, 20, 40, 0.6)), url('/bg.jpg?v=2')` }">
+    </div>
 
     <!-- カードコンテナ（z-indexを指定して背景より手前に表示） -->
     <div class="relative w-full max-w-lg p-8 bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl transition-all duration-500 z-10 my-4 mx-4">
@@ -32,12 +30,12 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
             <input v-model="email" type="email" required placeholder="name@example.com"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">パスワード</label>
             <input v-model="password" type="password" required placeholder="••••••••"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
           </div>
         </div>
 
@@ -50,13 +48,13 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">お名前 (ニックネーム可)</label>
             <input v-model="profile.name" type="text" required placeholder="例: 読書 太郎"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">性別</label>
-              <select v-model="profile.gender" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+              <select v-model="profile.gender" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
                 <option value="" disabled>選択してください</option>
                 <option value="male">男性</option>
                 <option value="female">女性</option>
@@ -67,14 +65,14 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">年齢</label>
               <input v-model="profile.age" type="number" required min="0" max="120" placeholder="20"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">お住まいの都道府県</label>
-              <select v-model="profile.live_pref" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+              <select v-model="profile.live_pref" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
                 <option value="" disabled>選択</option>
                 <option v-for="pref in prefectures" :key="pref" :value="pref">{{ pref }}</option>
               </select>
@@ -82,7 +80,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">市区町村 (任意)</label>
               <input v-model="profile.live_city" type="text" placeholder="例: 千代田区"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-none">
             </div>
           </div>
         </div>
@@ -92,7 +90,7 @@
           <!-- 1. 通常のログイン/登録ボタン -->
           <button type="submit" 
                 :disabled="isLoading"
-                class="w-full px-4 py-3 text-lg font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-indigo-500/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                class="w-full px-4 py-3 text-lg font-bold text-white bg-[#0B1026] rounded-lg hover:bg-[#1a2550] transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed">
             <span v-if="isLoading">処理中...</span>
             <span v-else>{{ isRegisterMode ? '登録してはじめる' : 'ログイン' }}</span>
           </button>
@@ -108,17 +106,17 @@
               type="button"
               @click="startNfcLogin"
               :disabled="isLoading || isReadingNfc"
-              class="w-full px-4 py-3 text-lg font-bold text-white bg-purple-600 rounded-lg hover:bg-purple-700 transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-purple-500/30 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+              class="w-full px-4 py-3 text-lg font-bold text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
             >
-              <span v-if="!isReadingNfc">💳 NFCでログイン</span>
-              <span v-else class="animate-pulse">📡 カードをかざしてください...</span>
+              <span v-if="!isReadingNfc">NFCでログイン</span>
+              <span v-else class="animate-pulse">カードをかざしてください...</span>
             </button>
           </div>
 
           <!-- 3. 新規登録/ログイン切り替えリンク (一番下) -->
           <div class="pt-2">
              <button type="button" @click="toggleMode"
-                  class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-semibold focus:outline-none underline text-center">
+                  class="w-full text-sm text-cyan-700 hover:text-cyan-900 font-semibold focus:outline-none underline text-center">
               {{ isRegisterMode ? 'すでにアカウントをお持ちの方はログイン' : 'アカウントをお持ちでない方は新規登録' }}
             </button>
           </div>
@@ -133,6 +131,7 @@ import { ref, reactive } from 'vue';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from '../firebaseConfig'; 
 import { api } from '../services/api'; 
+import { authErrorMessage, LOGIN_FAILED } from '../services/authErrors';
 
 const isRegisterMode = ref(false); 
 const isLoading = ref(false);
@@ -181,7 +180,8 @@ const startNfcLogin = async () => {
     } else if (error.status === 403 || error.status === 503) {
       errorMessage.value = 'この端末はNFCログインが許可されていません。管理者に連絡してください。';
     } else {
-      errorMessage.value = `NFCログインエラー: ${error.message}`;
+      // 内部の文は出さず、コンソールにだけ出す（上の console.error）
+      errorMessage.value = LOGIN_FAILED;
     }
   } finally {
     isReadingNfc.value = false;
@@ -233,10 +233,10 @@ const signUp = async () => {
 
   } catch (error) {
     console.error('Registration error:', error);
-    if (error.message.includes('Failed to create user')) {
+    if (String(error?.message || '').includes('Failed to create user')) {
         errorMessage.value = '認証には成功しましたが、プロフィールの保存に失敗しました。';
     } else {
-        errorMessage.value = getFirebaseErrorMessage(error.code);
+        errorMessage.value = authErrorMessage(error);
     }
   } finally {
     isLoading.value = false;
@@ -250,40 +250,16 @@ const signIn = async () => {
     await signInWithEmailAndPassword(auth, email.value, password.value);
     console.log('ログイン完了');
   } catch (error) {
-    errorMessage.value = getFirebaseErrorMessage(error.code);
+    console.error('Login error:', error);
+    errorMessage.value = authErrorMessage(error);
   } finally {
     isLoading.value = false;
   }
 };
 
-const getFirebaseErrorMessage = (errorCode) => {
-  switch (errorCode) {
-    case 'auth/invalid-email': return 'メールアドレスの形式が正しくありません。';
-    case 'auth/user-not-found':
-    case 'auth/wrong-password': return 'メールアドレスまたはパスワードが間違っています。';
-    case 'auth/email-already-in-use': return 'このメールアドレスは既に使用されています。';
-    case 'auth/weak-password': return 'パスワードは6文字以上で入力してください。';
-    default: return `エラーが発生しました。(${errorCode})`;
-  }
-};
 </script>
 
 <style scoped>
-@keyframes blob {
-  0% { transform: translate(0px, 0px) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.9); }
-  100% { transform: translate(0px, 0px) scale(1); }
-}
-.animate-blob {
-  animation: blob 7s infinite;
-}
-.animation-delay-2000 {
-  animation-delay: 2s;
-}
-.animation-delay-4000 {
-  animation-delay: 4s;
-}
 .animate-fade-in {
   animation: fadeIn 0.3s ease-out forwards;
 }
