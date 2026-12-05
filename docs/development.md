@@ -37,6 +37,16 @@ pnpm run start
 
 個別に起動する場合は `pnpm run dev:front`、`pnpm run dev:back` を使用する。
 
+### 本番（端末のラズパイに画面を配るとき）
+
+```bash
+pnpm run serve
+```
+
+フロントエンドを `vite build` してから `vite preview --host --port 5173` で配り、バックエンドも起動する。開発用のサーバー（`pnpm run start`）は細かいファイルを何百も送り、変更の監視（HMR）や Vue の開発ツールも動くため、ラズパイでは重い。`/users`・`/sessions`・`/nfc`・`/search`・`/books` のバックエンドへの転送は `vite preview` でも同じに効く（`preview.proxy` の既定は `server.proxy`）。
+
+ソースを変えたら `pnpm run serve` を起動し直す（ビルドし直すまで画面に反映されない）。
+
 ## HTTPS を使う開発
 
 マイク入力など、ブラウザで HTTPS を必要とする機能を試す場合は、ルートの `certs/key.pem` と `certs/cert.pem` を用意し、`USE_SSL=true` を設定する。`backend/run.py` と `frontend/vite.config.js` はこの設定を読む。

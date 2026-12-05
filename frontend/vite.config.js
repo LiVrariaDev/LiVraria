@@ -21,10 +21,12 @@ const httpsConfig = useSSL ? {
 const proxyTarget = useSSL ? 'https://localhost:8000' : 'http://localhost:8000'
 
 // https://vite.dev/config/
-export default defineConfig({
+// command: 開発用のサーバー（vite）と vite preview は serve、vite build は build
+export default defineConfig(({ command, isPreview }) => ({
   plugins: [
     vue(),
-    vueDevTools(),
+    // Vue の開発ツールは開発用のサーバーのときだけ入れる（本番の build / preview には入れない）
+    ...(command === 'serve' && !isPreview ? [vueDevTools()] : []),
     tailwindcss(),
   ],
   resolve: {
@@ -64,4 +66,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))
