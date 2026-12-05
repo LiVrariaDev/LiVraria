@@ -142,7 +142,7 @@ export const describeSelectedLibraries = (systems, max = 2) => {
   return rest > 0 ? `${names} ほか${rest}か所` : names;
 };
 
-export const MESSAGE_CHOOSE_LIBRARY ='確認する図書館を選んでください。';
+export const MESSAGE_CHOOSE_LIBRARY = '確認する図書館を選んでください。';
 export const MESSAGE_NO_LIBRARIES = '地域の図書館情報が取得できませんでした。ユーザー設定の「居住地」が正しく登録されているか確認してください。';
 export const MESSAGE_STOCK_FAILED = '在庫確認に失敗しました。';
 
