@@ -27,7 +27,8 @@ echo "Starting Livraria..."
 
 # メインとサブは BroadcastChannel で通信するため、同じプロファイルで起動する
 PROFILE_DIR="/tmp/chrome_livraria_profile"
-MAX_WAIT=30  # ウィンドウ検出の最大待ち秒数
+# ウィンドウ検出の最大待ち秒数。ページの読み込みが遅いとタイトルが付く前に時間切れになり配置されないため長めにする
+MAX_WAIT=180
 
 # place_window <タイトル> <x> <最大待ち秒>
 # タイトルのウィンドウを探し、指定位置へ移動してフルスクリーン化する
@@ -78,8 +79,12 @@ chromium \
 
 echo "Secondary display launched."
 
-# 3. ウィンドウを配置
-place_window "LiVraria Main" 0 "$MAX_WAIT"
-place_window "Secondary Display" "$PRIMARY_WIDTH" "$MAX_WAIT"
+# 3. ウィンドウを配置（2つを並行して待つ。どちらのタイトルが先に付いても、もう片方を待たずに配置する）
+# 引数なしの wait は Chromium の終了まで待ってしまうため、配置の2つだけを待つ
+place_window "LiVraria Main" 0 "$MAX_WAIT" &
+main_pid=$!
+place_window "Secondary Display" "$PRIMARY_WIDTH" "$MAX_WAIT" &
+secondary_pid=$!
+wait "$main_pid" "$secondary_pid"
 
 echo "Livraria system is running."

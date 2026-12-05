@@ -4,7 +4,7 @@
     <Transition name="fade">
       <div
         v-if="url"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
         @click.self="close"
         data-testid="external-link-qr"
       >

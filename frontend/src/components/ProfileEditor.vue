@@ -28,7 +28,7 @@
             v-model="formData.name"
             placeholder="例: 太郎"
             required
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
           />
           <p class="text-xs text-slate-500 mt-1">AIとの会話の中で親しみを込めて呼びかけられます</p>
         </div>
@@ -65,7 +65,7 @@
             min="0"
             max="150"
             required
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
           />
         </div>
 
@@ -77,7 +77,7 @@
           <div class="relative">
             <select
               v-model="formData.live_pref"
-              class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 appearance-none focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+              class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 appearance-none focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
             >
               <option value="" disabled>選択してください</option>
               <option v-for="pref in PREFECTURES" :key="pref" :value="pref">
@@ -99,18 +99,18 @@
             type="text"
             v-model="formData.live_city"
             placeholder="例: 渋谷区"
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
           />
         </div>
 
         <!-- エラーメッセージ -->
-        <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+        <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded-sm">
           <p class="text-red-700 font-semibold">エラー</p>
           <p class="text-red-600 text-sm">{{ errorMessage }}</p>
         </div>
 
         <!-- 成功メッセージ -->
-        <div v-if="successMessage" class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+        <div v-if="successMessage" class="bg-green-50 border-l-4 border-green-500 p-4 rounded-sm">
           <p class="text-green-700 font-semibold">保存しました</p>
           <p class="text-green-600 text-sm">{{ successMessage }}</p>
         </div>

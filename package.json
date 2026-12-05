@@ -12,7 +12,10 @@
     "install:back": "node scripts/setup-backend.js",
     "dev:back": "node scripts/run-backend.js",
     "setup": "concurrently \"pnpm:install:front\" \"pnpm:install:back\" --names \"SETUP-F,SETUP-B\" --prefix-colors \"cyan,magenta\"",
-    "start": "concurrently \"pnpm:dev:front\" \"pnpm:dev:back\" --names \"FRONT,BACK\" --prefix-colors \"green,yellow\""
+    "start": "concurrently \"pnpm:dev:front\" \"pnpm:dev:back\" --names \"FRONT,BACK\" --prefix-colors \"green,yellow\"",
+    "build:front": "pnpm -C frontend run build",
+    "serve:front": "pnpm -C frontend exec vite preview --host --port 5173 --strictPort",
+    "serve": "pnpm run build:front && concurrently \"pnpm:serve:front\" \"pnpm:dev:back\" --names \"FRONT,BACK\" --prefix-colors \"green,yellow\""
   },
   "repository": {
     "type": "git",

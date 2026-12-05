@@ -50,7 +50,7 @@
                     <!-- 左: 会話集中モード (デカいボタン) -->
                     <button @click="handleHomeButtonClick('focus_chat')"
                             class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 h-full
-                                   bg-transparent border-4 border-white/50 backdrop-blur-sm
+                                   bg-transparent border-4 border-white/50 backdrop-blur-xs
                                    hover:bg-pink-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(244,114,182,0.4)] hover:-translate-y-2">
                         <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
                             <div class="p-[1.5vw] rounded-full transition-colors duration-300 text-pink-100 group-hover:text-white group-hover:bg-pink-500/20">
@@ -69,7 +69,7 @@
                         <!-- 上: 書籍検索 -->
                          <button @click="handleHomeButtonClick('search')"
                                 class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 w-full
-                                       bg-transparent border-4 border-white/50 backdrop-blur-sm
+                                       bg-transparent border-4 border-white/50 backdrop-blur-xs
                                        hover:bg-cyan-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] hover:-translate-y-2">
                             <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
                                 <div class="p-[1vw] rounded-full transition-colors duration-300 text-cyan-100 group-hover:text-white group-hover:bg-cyan-500/20">
@@ -86,7 +86,7 @@
                         <!-- 下: 会員情報 -->
                          <button @click="handleHomeButtonClick('member_info')"
                                 class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 w-full
-                                       bg-transparent border-4 border-white/50 backdrop-blur-sm
+                                       bg-transparent border-4 border-white/50 backdrop-blur-xs
                                        hover:bg-indigo-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(129,140,248,0.4)] hover:-translate-y-2">
                             <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
                                 <div class="p-[1vw] rounded-full transition-colors duration-300 text-indigo-100 group-hover:text-white group-hover:bg-indigo-500/20">
@@ -108,7 +108,7 @@
                 <!-- 入力エリア: flex-1 で50%確保 -->
                 <div class="relative flex items-center flex-1">
                     <button @click="toggleSpeechRecognition" 
-                            class="mr-[1vw] p-[1vh] aspect-square rounded-full transition-all duration-200 focus:outline-none shadow-[0_0_15px_rgba(0,0,0,0.3)] hover:scale-105 active:scale-95 border-2 backdrop-blur-md"
+                            class="mr-[1vw] p-[1vh] aspect-square rounded-full transition-all duration-200 focus:outline-hidden shadow-[0_0_15px_rgba(0,0,0,0.3)] hover:scale-105 active:scale-95 border-2 backdrop-blur-md"
                             :class="isRecording ? 'bg-pink-600/80 text-white hover:bg-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)] animate-pulse border-pink-400/80' : 'bg-[#0B1026]/70 border-indigo-400/40 text-indigo-200 hover:bg-[#0B1026]/80 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(129,140,248,0.3)]'">
                         <svg v-if="!isRecording" class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
                         <svg v-else class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
@@ -116,7 +116,7 @@
 
                     <input type="text" v-model="userInput" @keydown.enter.prevent="sendHomeMessage" 
                            placeholder="AI司書に話しかける..."
-                           class="w-full bg-[#0B1026]/70 backdrop-blur-md border-2 border-indigo-400/30 rounded-full h-[9vh] px-[2vw] text-indigo-100 placeholder-indigo-300/50 focus:outline-none focus:border-cyan-400 focus:bg-[#0B1026]/80 focus:shadow-[0_0_15px_rgba(34,211,238,0.3)] transition-all shadow-inner text-[1.5vw]">
+                           class="w-full bg-[#0B1026]/70 backdrop-blur-md border-2 border-indigo-400/30 rounded-full h-[9vh] px-[2vw] text-indigo-100 placeholder-indigo-300/50 focus:outline-hidden focus:border-cyan-400 focus:bg-[#0B1026]/80 focus:shadow-[0_0_15px_rgba(34,211,238,0.3)] transition-all shadow-inner text-[1.5vw]">
                 </div>
 
                 <div class="flex space-x-[0.5vw] items-center justify-end flex-1">
@@ -135,7 +135,7 @@
 
         <!-- ===== 蔵書検索モード表示 ===== -->
         <div v-if="currentPage === 'search_mode'" class="flex flex-col h-screen bg-slate-50">
-            <header class="bg-white/90 backdrop-blur border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-sm z-20">
+            <header class="bg-white/90 backdrop-blur-sm border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-xs z-20">
                 <div class="flex items-center space-x-3">
                     <h1 class="text-xl font-bold text-slate-700">蔵書検索</h1>
                 </div>
@@ -158,9 +158,9 @@
 
         <!-- ===== 会話集中モード表示 ===== -->
         <div v-if="currentPage === 'chat_mode'" class="flex flex-col h-screen bg-slate-50">
-            <header class="bg-white/90 backdrop-blur border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-sm z-20">
+            <header class="bg-white/90 backdrop-blur-sm border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-xs z-20">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow">L</div>
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm">L</div>
                     <h1 class="text-xl font-bold text-slate-700">会話集中モード</h1>
                 </div>
                 <div class="flex space-x-3">
@@ -175,7 +175,7 @@
                 <div class="w-1/2 flex flex-col border-r border-slate-200 bg-white">
                     <div ref="chatHistoryEl" class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-6">
                          <div v-for="(msg, index) in chatHistory" :key="index" class="flex" :class="msg.sender === 'user' ? 'justify-end' : 'justify-start'">
-                            <div class="max-w-[80%] rounded-2xl px-6 py-4 shadow-sm text-base leading-relaxed" 
+                            <div class="max-w-[80%] rounded-2xl px-6 py-4 shadow-xs text-base leading-relaxed" 
                                  :class="msg.sender === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-slate-100 text-slate-800 rounded-bl-none border border-slate-200'">
                                 <p>{{ msg.text }}</p>
                                 <p v-if="msg.traceId" class="mt-1 text-xs text-slate-400">trace: {{ msg.traceId.slice(0, 8) }}</p>
@@ -192,14 +192,14 @@
                     <div class="p-6 bg-white border-t border-slate-100">
                         <div class="relative flex items-center">
                             <button @click="toggleSpeechRecognition" 
-                                    class="mr-2 p-3 rounded-full transition-colors duration-200 focus:outline-none"
+                                    class="mr-2 p-3 rounded-full transition-colors duration-200 focus:outline-hidden"
                                     :class="isRecording ? 'bg-red-500 text-white hover:bg-red-600 animate-pulse' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'">
                                 <svg v-if="!isRecording" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
                                 <svg v-else class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
                             </button>
 
                             <input type="text" v-model="userInput" @keydown.enter="sendChatMessage" placeholder="メッセージを入力..." 
-                                   class="w-full bg-slate-50 border border-slate-300 rounded-xl py-4 pl-6 pr-32 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all">
+                                   class="w-full bg-slate-50 border border-slate-300 rounded-xl py-4 pl-6 pr-32 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all">
                             <button @click="sendChatMessage" 
                                     class="absolute right-2 top-2 bottom-2 bg-blue-600 text-white px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-md">
                                 送信
@@ -216,7 +216,7 @@
 
                 <!-- 右カラム：おすすめ書籍 -->
                 <div class="w-1/2 p-6 flex flex-col bg-slate-50">
-                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex-1 flex flex-col overflow-hidden">
+                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 flex-1 flex flex-col overflow-hidden">
                         <h2 class="text-lg font-bold text-slate-700 mb-6 flex items-center">
                             AIからのおすすめ書籍
                         </h2>
@@ -240,7 +240,7 @@
                                 <div class="grid grid-cols-6 gap-3">
                                     <div v-for="book in suggestedGroups.others" :key="book.id" @click="selectBook(book.id)"
                                          class="group cursor-pointer flex flex-col items-center">
-                                        <div class="relative w-full aspect-[2/3] rounded overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300 border"
+                                        <div class="relative w-full aspect-[2/3] rounded-sm overflow-hidden shadow-xs group-hover:shadow-md transition-all duration-300 border"
                                              :class="selectedBook?.id === book.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'">
                                             <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
                                         </div>
@@ -266,7 +266,7 @@
         <!-- ===== 書籍詳細モーダル ===== -->
         <Teleport to="body">
             <Transition name="modal">
-                <div v-if="showingBookDetail && bookDetail" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" @click.self="closeBookDetail">
+                <div v-if="showingBookDetail && bookDetail" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4" @click.self="closeBookDetail">
                     <div class="modal-content bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative">
                         
                         <!-- 閉じるボタン -->
@@ -277,8 +277,8 @@
                         <!-- 左側: 画像エリア -->
                         <div class="w-full md:w-1/3 bg-slate-100 p-8 flex items-center justify-center">
                             <div class="relative w-48 aspect-[2/3] shadow-lg rotate-1 transform hover:rotate-0 transition-transform duration-500">
-                                <img :src="bookDetail.cover" :alt="bookDetail.title" class="w-full h-full object-cover rounded-sm">
-                                <div class="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-sm"></div>
+                                <img :src="bookDetail.cover" :alt="bookDetail.title" class="w-full h-full object-cover rounded-xs">
+                                <div class="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-xs"></div>
                             </div>
                         </div>
 
@@ -299,7 +299,7 @@
                             
                             <!-- 楽天の商品ページの QR とリンク（リンクを押すと ExternalLinkQr の大きな QR が出る） -->
                             <div v-if="bookDetailUrl" class="mb-4 p-4 bg-slate-50 rounded-xl flex items-center space-x-4 border border-slate-100">
-                                <div class="bg-white p-2 rounded-lg shadow-sm">
+                                <div class="bg-white p-2 rounded-lg shadow-xs">
                                     <QrCode :url="bookDetailUrl" :size="80" alt="商品ページのQRコード" />
                                 </div>
                                 <div class="flex-1">

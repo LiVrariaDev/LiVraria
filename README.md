@@ -17,7 +17,7 @@ pnpm run start
 
 `pnpm run setup` はフロントエンド依存関係のインストール、バックエンド用仮想環境の作成、開発用 Python 依存関係のインストールを行います。`.env` がなければ `.env.template` から作成されますが、値は利用者が設定する必要があります。
 
-通常の開発時は、フロントエンドが `http://localhost:5173`、バックエンドが `http://localhost:8000` で起動します。
+通常の開発時は、フロントエンドが `http://localhost:5173`、バックエンドが `http://localhost:8000` で起動します。端末のラズパイに画面を配る本番では、ビルドしたもので配る `pnpm run serve` を使います（[開発ガイド](docs/development.md)）。
 
 ## Docker について
 

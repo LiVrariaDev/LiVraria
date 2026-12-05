@@ -1,10 +1,9 @@
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-black text-white font-sans">
     
-    <!-- 背景画像 (ユーザー指定: 16:9 PNG) -->
-    <img src="/bg.jpg" class="absolute inset-0 w-full h-full object-cover z-0" alt="Background" onerror="this.style.display='none'" />
-    <div class="absolute inset-0 bg-black/40 z-10 pointer-events-none"></div>
-    
+    <!-- 背景（bg.jpg と黒 40% の重ね）は動画に焼き込んである（scripts/encode_videos.sh）。
+         透過付きの webm はラズパイで CPU を大きく使うため、ハードウェアで再生できる H.264 の mp4 を使う -->
+
     <!-- Video A (Buffer 1) -->
 
     <video 
@@ -35,7 +34,7 @@
       <div class="w-full max-w-[90vw] px-[2vw] min-h-[15vh] flex flex-col justify-end">
          <transition-group name="subtitle" tag="div" class="flex flex-col space-y-[0.8vh] items-center">
             <div v-for="line in visibleLines" :key="line.id" data-testid="subtitle-line"
-                 class="bg-black/60 backdrop-blur-sm text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
+                 class="bg-black/60 backdrop-blur-xs text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
                  style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">
               {{ line.text }}
             </div>
@@ -58,28 +57,29 @@ import { createDisplayReceiver } from '../services/displayChannel';
 import { waitForFirstFrame } from '../utils/waitForFirstFrame';
 
 // --- 動画ファイルの定義 ---
+// public/webm/*.webm（透過付きの元）から scripts/encode_videos.sh で作った、背景入りの 720p の mp4
 const VIDEOS = {
   // 通常 (Neutral)
-  idle_loop: '/webm/idle_loop.webm',
-  neutral_talking: '/webm/neutral_talking.webm', // 今回は未使用
+  idle_loop: '/video720/idle_loop.mp4',
+  neutral_talking: '/video720/neutral_talking.mp4', // 今回は未使用
 
   // 思考 (Thinking)
-  thinking_start: '/webm/thinking_start.webm',
-  thinking_talking: '/webm/thinking_talking.webm', // 今回は未使用
-  thinking_loop: '/webm/thinking_loop.webm',
-  thinking_return: '/webm/thinking_return.webm',
+  thinking_start: '/video720/thinking_start.mp4',
+  thinking_talking: '/video720/thinking_talking.mp4', // 今回は未使用
+  thinking_loop: '/video720/thinking_loop.mp4',
+  thinking_return: '/video720/thinking_return.mp4',
 
   // 笑顔 (Happy)
-  happy_start: '/webm/happy_start.webm',
-  happy_talking: '/webm/happy_talking.webm', // 今回は未使用
-  happy_loop: '/webm/happy_loop.webm',
-  happy_return: '/webm/happy_return.webm',
+  happy_start: '/video720/happy_start.mp4',
+  happy_talking: '/video720/happy_talking.mp4', // 今回は未使用
+  happy_loop: '/video720/happy_loop.mp4',
+  happy_return: '/video720/happy_return.mp4',
 
   // 困り顔 (Sorry)
-  sorry_start: '/webm/sorry_start.webm',
-  sorry_talking: '/webm/sorry_talking.webm', // 今回は未使用
-  sorry_loop: '/webm/sorry_loop.webm',
-  sorry_return: '/webm/sorry_return.webm',
+  sorry_start: '/video720/sorry_start.mp4',
+  sorry_talking: '/video720/sorry_talking.mp4', // 今回は未使用
+  sorry_loop: '/video720/sorry_loop.mp4',
+  sorry_return: '/video720/sorry_return.mp4',
 };
 
 // --- ステート管理 ---

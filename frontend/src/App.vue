@@ -18,7 +18,7 @@
 
     <!-- 自動ログアウト警告モーダル -->
     <transition name="fade">
-      <div v-if="showLogoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+      <div v-if="showLogoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs">
         <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl border-4 border-red-500 text-center animate-pulse-border">
           <div class="mb-6">
             <svg class="w-16 h-16 mx-auto text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
