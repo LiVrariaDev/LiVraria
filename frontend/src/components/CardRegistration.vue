@@ -37,7 +37,7 @@
               type="text"
               v-model="manualCardId"
               placeholder="例: 0123456789ABCDEF"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
               @keydown.enter="registerCardManual"
             />
             <button
@@ -49,7 +49,7 @@
           </div>
 
           <!-- エラーメッセージ -->
-          <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+          <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded-sm">
             <p class="text-red-700 font-semibold">エラー</p>
             <p class="text-red-600 text-sm">{{ errorMessage }}</p>
           </div>
@@ -76,7 +76,7 @@
         </div>
 
         <!-- 成功メッセージ -->
-        <div v-if="successMessage" class="bg-green-50 border-l-4 border-green-500 p-4 rounded mb-6">
+        <div v-if="successMessage" class="bg-green-50 border-l-4 border-green-500 p-4 rounded-sm mb-6">
           <p class="text-green-700 font-semibold">成功</p>
           <p class="text-green-600 text-sm">{{ successMessage }}</p>
         </div>
@@ -132,7 +132,7 @@
               type="text"
               v-model="newCardId"
               placeholder="例: FEDCBA9876543210"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
+              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
               @keydown.enter="confirmCardChange"
             />
             <button
@@ -154,7 +154,7 @@
           </button>
 
           <!-- エラーメッセージ -->
-          <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+          <div v-if="errorMessage" class="bg-red-50 border-l-4 border-red-500 p-4 rounded-sm">
             <p class="text-red-700 font-semibold">エラー</p>
             <p class="text-red-600 text-sm">{{ errorMessage }}</p>
           </div>

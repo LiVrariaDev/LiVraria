@@ -1,12 +1,12 @@
 <template>
   <div class="min-h-screen bg-slate-50 text-slate-800 text-sm">
     <!-- 管理者キー入力 -->
-    <div v-if="!adminKey" class="max-w-md mx-auto mt-24 bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+    <div v-if="!adminKey" class="max-w-md mx-auto mt-24 bg-white border border-slate-200 rounded-lg p-6 shadow-xs">
       <h1 class="text-lg font-bold mb-4">LiVraria Debug</h1>
       <form @submit.prevent="submitKey" class="space-y-3">
         <input v-model="keyInput" type="password" placeholder="LIVRARIA_ADMIN_KEY"
-               class="w-full border border-slate-300 rounded px-3 py-2" autocomplete="off" />
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded px-3 py-2">開く</button>
+               class="w-full border border-slate-300 rounded-sm px-3 py-2" autocomplete="off" />
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-sm px-3 py-2">開く</button>
       </form>
     </div>
 
@@ -14,15 +14,15 @@
       <!-- ヘッダー -->
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="text-lg font-bold">LiVraria Debug</h1>
-        <button @click="reloadAll" class="px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700">更新</button>
-        <button @click="clearKey" class="px-3 py-1 rounded bg-slate-200 hover:bg-slate-300">キーを消す</button>
+        <button @click="reloadAll" class="px-3 py-1 rounded-sm bg-blue-600 text-white hover:bg-blue-700">更新</button>
+        <button @click="clearKey" class="px-3 py-1 rounded-sm bg-slate-200 hover:bg-slate-300">キーを消す</button>
         <form @submit.prevent="searchTrace" class="flex items-center gap-2 ml-auto">
           <input v-model="searchInput" type="text" placeholder="trace_id（先頭8文字で前方一致）"
-                 class="w-72 border border-slate-300 rounded px-2 py-1 font-mono" />
-          <button type="submit" class="px-3 py-1 rounded bg-slate-700 text-white hover:bg-slate-800">検索</button>
+                 class="w-72 border border-slate-300 rounded-sm px-2 py-1 font-mono" />
+          <button type="submit" class="px-3 py-1 rounded-sm bg-slate-700 text-white hover:bg-slate-800">検索</button>
         </form>
       </div>
-      <p v-if="errorMessage" class="bg-red-50 border border-red-300 text-red-700 rounded px-3 py-2">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="bg-red-50 border border-red-300 text-red-700 rounded-sm px-3 py-2">{{ errorMessage }}</p>
       <p v-if="searchMessage" class="text-slate-500">{{ searchMessage }}</p>
 
       <!-- 使用量 -->
@@ -106,7 +106,7 @@
               <div><span class="text-slate-500">ユーザー:</span> {{ turn.user_message }}</div>
               <div><span class="text-slate-500">応答:</span> {{ turn.response_text || '-' }}</div>
               <!-- 会話グラフ v2 のターンの要約 -->
-              <div v-if="turn.graph === 'v2'" class="bg-amber-50 border border-amber-200 rounded p-2 space-y-1" data-testid="v2-summary">
+              <div v-if="turn.graph === 'v2'" class="bg-amber-50 border border-amber-200 rounded-sm p-2 space-y-1" data-testid="v2-summary">
                 <div>
                   <span class="text-slate-500">意図:</span> <span class="font-mono">{{ turn.intent || '-' }}</span>
                   <span class="text-slate-500 ml-3">振り分け:</span> <span class="font-mono">{{ turn.route || '-' }}</span>
@@ -114,11 +114,11 @@
                 <div><span class="text-slate-500">経路:</span> <span class="font-mono">{{ (turn.path || []).join(' → ') || '-' }}</span></div>
                 <div class="text-xs">
                   <span class="font-semibold">読書プロフィール</span>
-                  <pre class="whitespace-pre-wrap bg-white rounded p-1">{{ JSON.stringify(turn.profile || {}, null, 2) }}</pre>
+                  <pre class="whitespace-pre-wrap bg-white rounded-sm p-1">{{ JSON.stringify(turn.profile || {}, null, 2) }}</pre>
                 </div>
                 <div class="text-xs">
                   <span class="font-semibold">レファ協の手がかり（内部用）</span>
-                  <ul v-if="turn.crd_hints && turn.crd_hints.length" class="bg-white rounded p-1 space-y-1">
+                  <ul v-if="turn.crd_hints && turn.crd_hints.length" class="bg-white rounded-sm p-1 space-y-1">
                     <li v-for="(h, i) in turn.crd_hints" :key="'h' + i">
                       <div>{{ h.question || '-' }}</div>
                       <div class="text-slate-500">キーワード: {{ (h.keywords || []).join('、') || '-' }} / NDC: {{ (h.ndc || []).join('、') || '-' }}</div>
@@ -128,7 +128,7 @@
                   <div v-else class="text-slate-400">なし</div>
                 </div>
               </div>
-              <div v-if="turn.error" class="bg-red-50 border border-red-300 rounded p-2 text-red-700">
+              <div v-if="turn.error" class="bg-red-50 border border-red-300 rounded-sm p-2 text-red-700">
                 <div class="font-semibold">ターンのエラー: {{ turn.error.type }}: {{ turn.error.message }}</div>
                 <div class="text-xs text-red-500">
                   <template v-if="turn.steps.length">最後のステップ（{{ turn.steps[turn.steps.length - 1].node }}）の次で発生</template>
@@ -136,7 +136,7 @@
                 </div>
                 <pre class="text-xs whitespace-pre-wrap mt-1">{{ turn.error.traceback }}</pre>
               </div>
-              <div v-for="step in turn.steps" :key="step.index" class="border border-slate-200 rounded p-2 space-y-1">
+              <div v-for="step in turn.steps" :key="step.index" class="border border-slate-200 rounded-sm p-2 space-y-1">
                 <div class="font-semibold">
                   #{{ step.index }} <span class="font-mono">{{ step.node }}</span>
                   <span class="font-normal text-slate-500">attempt {{ step.attempt }} / {{ step.duration_ms }} ms</span>
@@ -144,16 +144,16 @@
                 <div v-if="step.ai_text" class="whitespace-pre-wrap">AI: {{ step.ai_text }}</div>
                 <div v-for="(c, i) in step.tool_calls" :key="'c' + i" class="text-xs">
                   <span class="font-mono font-semibold">call {{ c.name }}</span>
-                  <pre class="whitespace-pre-wrap bg-slate-50 rounded p-1">{{ JSON.stringify(c.args, null, 2) }}</pre>
+                  <pre class="whitespace-pre-wrap bg-slate-50 rounded-sm p-1">{{ JSON.stringify(c.args, null, 2) }}</pre>
                 </div>
                 <div v-for="(r, i) in step.tool_results" :key="'r' + i" class="text-xs">
                   <span class="font-mono font-semibold">result {{ r.name }}</span>
-                  <pre class="whitespace-pre-wrap bg-slate-50 rounded p-1">{{ r.content }}</pre>
+                  <pre class="whitespace-pre-wrap bg-slate-50 rounded-sm p-1">{{ r.content }}</pre>
                 </div>
                 <div v-if="step.usage" class="text-xs text-slate-500">
                   tokens: in {{ step.usage.input_tokens ?? '-' }} / out {{ step.usage.output_tokens ?? '-' }} / total {{ step.usage.total_tokens ?? '-' }}
                 </div>
-                <div v-if="step.error" class="bg-red-50 border border-red-300 rounded p-2 text-red-700">
+                <div v-if="step.error" class="bg-red-50 border border-red-300 rounded-sm p-2 text-red-700">
                   <div class="font-semibold">{{ step.error.type }}: {{ step.error.message }}</div>
                   <pre class="text-xs whitespace-pre-wrap">{{ step.error.traceback }}</pre>
                 </div>

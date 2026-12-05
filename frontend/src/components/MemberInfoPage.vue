@@ -1,9 +1,9 @@
 <template>
   <div class="w-full h-full bg-slate-50 flex flex-col">
     <!-- ヘッダー -->
-    <header class="bg-white/90 backdrop-blur border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-sm">
+    <header class="bg-white/90 backdrop-blur-sm border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-xs">
       <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow">
+        <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm">
           M
         </div>
         <h1 class="text-xl font-bold text-slate-700">会員情報</h1>
@@ -64,7 +64,7 @@
 
       <!-- 利用している外部サービス（各 API の利用条件にもとづく表示） -->
       <div v-show="currentTab === 'credits'" class="p-8">
-        <div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 shadow-xs p-6">
           <h2 class="text-lg font-bold text-slate-700 mb-4">利用している外部サービス</h2>
           <ul class="divide-y divide-slate-100">
             <li v-for="service in externalServices" :key="service.name" class="py-3">
