@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+// 通常は空（画面と同じ場所に問い合わせ、Vite の proxy がバックエンドへ転送する）。画面とバックエンドを別の場所から配るときだけ書く
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 // 端末共有キー: バックエンドの LIVRARIA_DEVICE_KEY と同じ値を設定する（NFC ログインに必要）
 const DEVICE_KEY = import.meta.env.VITE_DEVICE_KEY || ''
 

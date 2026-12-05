@@ -42,7 +42,7 @@ cp .env.template .env
 - `VITE_FIREBASE_APP_ID`
 - `VITE_FIREBASE_MEASUREMENT_ID`
 
-`VITE_API_BASE_URL` を設定すると、フロントエンドの API 接続先を変更できる。未設定時は `http://localhost:8000` となる。
+`VITE_API_BASE_URL` は通常は書かない。未設定時、画面は API を相対パス（画面と同じ場所）で呼び、Vite（開発用のサーバーと `vite preview`）の `proxy` がバックエンド（`localhost:8000`）へ転送する（`frontend/vite.config.js`）。画面とバックエンドを別の場所から配るときだけ、バックエンドの URL を書く。ラズパイから見た `localhost:8000` は NFC サーバーなので、`http://localhost:8000` を書くと API が NFC サーバーに届いてしまう。
 
 `VITE_DEVICE_KEY` は NFC ログイン時に `X-Device-Key` ヘッダーとして送る端末共有キーで、バックエンドの `LIVRARIA_DEVICE_KEY` と同じ値にする。バックエンドにキーが設定されていて値が一致しない場合、NFC ログインはできない（メールアドレスでのログインは可能）。バックエンドの `LIVRARIA_DEVICE_KEY` が空なら、キーは確認しない（下記）。
 
