@@ -1,17 +1,16 @@
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-black text-white font-sans">
     
-    <!-- 背景画像 (ユーザー指定: 16:9 PNG) -->
-    <img src="/bg.jpg" class="absolute inset-0 w-full h-full object-cover z-0" alt="Background" onerror="this.style.display='none'" />
-    <div class="absolute inset-0 bg-black/40 z-10 pointer-events-none"></div>
-    
+    <!-- 背景（背景の写真と黒 40% の重ね）は動画に焼き込んである（scripts/encode_videos.sh）。
+         透過付きの webm はラズパイで CPU を大きく使うため、ハードウェアで再生できる H.264 の mp4 を使う -->
+
     <!-- Video A (Buffer 1) -->
 
     <video 
       ref="videoA"
       class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'A', 'opacity-0 z-0': activeVideo !== 'A' }"
-      :src="srcA"
+      :src="srcA || undefined"
       :loop="activeVideo === 'A' && isLooping"
       muted playsinline
       @ended="handleVideoEnded('A')"
@@ -23,7 +22,7 @@
       ref="videoB"
       class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'B', 'opacity-0 z-0': activeVideo !== 'B' }"
-      :src="srcB"
+      :src="srcB || undefined"
       :loop="activeVideo === 'B' && isLooping"
       muted playsinline
       @ended="handleVideoEnded('B')"
@@ -35,7 +34,7 @@
       <div class="w-full max-w-[90vw] px-[2vw] min-h-[15vh] flex flex-col justify-end">
          <transition-group name="subtitle" tag="div" class="flex flex-col space-y-[0.8vh] items-center">
             <div v-for="line in visibleLines" :key="line.id" data-testid="subtitle-line"
-                 class="bg-black/60 backdrop-blur-sm text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
+                 class="bg-black/70 text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
                  style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">
               {{ line.text }}
             </div>
@@ -56,30 +55,32 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { createDisplayReceiver } from '../services/displayChannel';
 import { waitForFirstFrame } from '../utils/waitForFirstFrame';
+import { releaseVideo } from '../utils/releaseVideo';
 
 // --- 動画ファイルの定義 ---
+// public/webm/*.webm（透過付きの元）から scripts/encode_videos.sh で作った、背景入りの H.264 の mp4（既定は 1920x1080・30fps）
 const VIDEOS = {
   // 通常 (Neutral)
-  idle_loop: '/webm/idle_loop.webm',
-  neutral_talking: '/webm/neutral_talking.webm', // 今回は未使用
+  idle_loop: '/video/idle_loop.mp4',
+  neutral_talking: '/video/neutral_talking.mp4', // 今回は未使用
 
   // 思考 (Thinking)
-  thinking_start: '/webm/thinking_start.webm',
-  thinking_talking: '/webm/thinking_talking.webm', // 今回は未使用
-  thinking_loop: '/webm/thinking_loop.webm',
-  thinking_return: '/webm/thinking_return.webm',
+  thinking_start: '/video/thinking_start.mp4',
+  thinking_talking: '/video/thinking_talking.mp4', // 今回は未使用
+  thinking_loop: '/video/thinking_loop.mp4',
+  thinking_return: '/video/thinking_return.mp4',
 
   // 笑顔 (Happy)
-  happy_start: '/webm/happy_start.webm',
-  happy_talking: '/webm/happy_talking.webm', // 今回は未使用
-  happy_loop: '/webm/happy_loop.webm',
-  happy_return: '/webm/happy_return.webm',
+  happy_start: '/video/happy_start.mp4',
+  happy_talking: '/video/happy_talking.mp4', // 今回は未使用
+  happy_loop: '/video/happy_loop.mp4',
+  happy_return: '/video/happy_return.mp4',
 
   // 困り顔 (Sorry)
-  sorry_start: '/webm/sorry_start.webm',
-  sorry_talking: '/webm/sorry_talking.webm', // 今回は未使用
-  sorry_loop: '/webm/sorry_loop.webm',
-  sorry_return: '/webm/sorry_return.webm',
+  sorry_start: '/video/sorry_start.mp4',
+  sorry_talking: '/video/sorry_talking.mp4', // 今回は未使用
+  sorry_loop: '/video/sorry_loop.mp4',
+  sorry_return: '/video/sorry_return.mp4',
 };
 
 // --- ステート管理 ---
@@ -201,8 +202,22 @@ const shouldPlayImmediately = () => {
 
 // --- 動画制御ロジック ---
 
+// 見えていない方のプレイヤーを止めて、動画を外す。
+// ref を空にしてから外す（ref が古いままだと、次に同じ動画を入れたとき Vue が src を付け直さない）
+const releasePlayer = async (playerId) => {
+  const srcRef = playerId === 'A' ? srcA : srcB;
+  srcRef.value = '';
+  await nextTick();
+  releaseVideo(playerId === 'A' ? videoA.value : videoB.value);
+};
+
+// playNextInQueue の世代。再生を待つ間に次の呼び出しが始まったら、古い呼び出しはプレイヤーを外さない
+// （後から始まった呼び出しが、外そうとしているプレイヤーに次の動画を読み込んでいることがある）
+let playGeneration = 0;
+
 const playNextInQueue = async () => {
   if (playbackQueue.value.length === 0) return;
+  const gen = ++playGeneration;
 
   const nextVideoKey = playbackQueue.value.shift();
   const nextSrc = VIDEOS[nextVideoKey];
@@ -240,13 +255,14 @@ const playNextInQueue = async () => {
     await nextTick();
     // videoChangeCount.value++; // カウンタ削除
     
-    // 前のプレイヤーを停止
-    const prevPlayer = nextPlayerId === 'A' ? videoB.value : videoA.value;
-    prevPlayer.pause();
-    prevPlayer.currentTime = 0;
+    // 見えなくなった方は止めて src も外す（隠れたまま動画を持ち続けると、ラズパイで CPU とメモリを使う）
+    const prevPlayerId = nextPlayerId === 'A' ? 'B' : 'A';
+    if (gen === playGeneration) await releasePlayer(prevPlayerId);
     
   } catch (e) {
     console.error("Play failed:", e);
+    // 再生できなかった方は見えないままなので、同じく手放す
+    if (gen === playGeneration) await releasePlayer(nextPlayerId);
     if (playbackQueue.value.length > 0) playNextInQueue();
   }
 };
@@ -370,7 +386,6 @@ onMounted(async () => {
   isLooping.value = true;
   await nextTick();
   player.play().catch(e => console.log("Init play error", e));
-  videoB.value.src = "";
 
   receiver = createDisplayReceiver({
     onSession: handleSession,
