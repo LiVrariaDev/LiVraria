@@ -34,7 +34,7 @@
       <div class="w-full max-w-[90vw] px-[2vw] min-h-[15vh] flex flex-col justify-end">
          <transition-group name="subtitle" tag="div" class="flex flex-col space-y-[0.8vh] items-center">
             <div v-for="line in visibleLines" :key="line.id" data-testid="subtitle-line"
-                 class="bg-black/60 backdrop-blur-xs text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
+                 class="bg-black/70 text-white px-[1.2vw] py-[0.8vh] rounded-[0.8vw] text-[2.5vw] font-medium tracking-wide shadow-lg border border-white/10"
                  style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">
               {{ line.text }}
             </div>
