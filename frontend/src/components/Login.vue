@@ -6,7 +6,7 @@
     </div>
 
     <!-- カードコンテナ（z-indexを指定して背景より手前に表示） -->
-    <div class="relative w-full max-w-lg p-8 bg-white/90 backdrop-blur-xs rounded-2xl shadow-2xl transition-all duration-500 z-10 my-4 mx-4">
+    <div class="relative w-full max-w-lg p-8 bg-white/90 backdrop-blur-xs rounded-2xl shadow-2xl z-10 my-4 mx-4">
       
       <!-- ヘッダー -->
       <div class="text-center mb-8">
@@ -30,12 +30,12 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
             <input v-model="email" type="email" required placeholder="name@example.com"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">パスワード</label>
             <input v-model="password" type="password" required placeholder="••••••••"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
           </div>
         </div>
 
@@ -48,13 +48,13 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">お名前 (ニックネーム可)</label>
             <input v-model="profile.name" type="text" required placeholder="例: 読書 太郎"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">性別</label>
-              <select v-model="profile.gender" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+              <select v-model="profile.gender" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
                 <option value="" disabled>選択してください</option>
                 <option value="male">男性</option>
                 <option value="female">女性</option>
@@ -65,14 +65,14 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">年齢</label>
               <input v-model="profile.age" type="number" required min="0" max="120" placeholder="20"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">お住まいの都道府県</label>
-              <select v-model="profile.live_pref" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+              <select v-model="profile.live_pref" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
                 <option value="" disabled>選択</option>
                 <option v-for="pref in prefectures" :key="pref" :value="pref">{{ pref }}</option>
               </select>
@@ -80,7 +80,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">市区町村 (任意)</label>
               <input v-model="profile.live_city" type="text" placeholder="例: 千代田区"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all outline-hidden">
+                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@
           <!-- 1. 通常のログイン/登録ボタン -->
           <button type="submit" 
                 :disabled="isLoading"
-                class="w-full px-4 py-3 text-lg font-bold text-white bg-[#0B1026] rounded-lg hover:bg-[#1a2550] transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                class="w-full px-4 py-3 text-lg font-bold text-white bg-[#0B1026] rounded-lg hover:bg-[#1a2550] transform hover:-translate-y-0.5 transition-[background-color,translate,box-shadow,opacity] duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed">
             <span v-if="isLoading">処理中...</span>
             <span v-else>{{ isRegisterMode ? '登録してはじめる' : 'ログイン' }}</span>
           </button>
@@ -106,7 +106,7 @@
               type="button"
               @click="startNfcLogin"
               :disabled="isLoading || isReadingNfc"
-              class="w-full px-4 py-3 text-lg font-bold text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transform hover:-translate-y-0.5 transition-all duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+              class="w-full px-4 py-3 text-lg font-bold text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transform hover:-translate-y-0.5 transition-[background-color,translate,box-shadow,opacity] duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
             >
               <span v-if="!isReadingNfc">NFCでログイン</span>
               <span v-else class="animate-pulse">カードをかざしてください...</span>

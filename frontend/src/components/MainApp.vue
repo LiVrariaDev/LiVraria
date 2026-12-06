@@ -12,7 +12,7 @@
         <!-- ===== ホームページ表示 ===== -->
         <div v-if="currentPage === 'home'" class="relative flex flex-col w-full h-full overflow-auto select-none">
             <!-- 背景画像エリア -->
-            <div class="absolute inset-0 z-0 bg-cover bg-center transition-all duration-700"
+            <div class="absolute inset-0 z-0 bg-cover bg-center"
                  :style="{ backgroundImage: `linear-gradient(rgba(10, 20, 40, 0.6), rgba(10, 20, 40, 0.6)), url('/bg.jpg?v=2')` }">
             </div>
 
@@ -49,7 +49,7 @@
                     
                     <!-- 左: 会話集中モード (デカいボタン) -->
                     <button @click="handleHomeButtonClick('focus_chat')"
-                            class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 h-full
+                            class="group relative overflow-hidden rounded-[2vw] transition-[background-color,border-color,box-shadow,translate] duration-300 flex flex-col items-center justify-center flex-1 h-full
                                    bg-transparent border-4 border-white/50 backdrop-blur-xs
                                    hover:bg-pink-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(244,114,182,0.4)] hover:-translate-y-2">
                         <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
@@ -68,7 +68,7 @@
                     <div class="flex flex-col gap-y-[4vh] flex-1 h-full">
                         <!-- 上: 書籍検索 -->
                          <button @click="handleHomeButtonClick('search')"
-                                class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 w-full
+                                class="group relative overflow-hidden rounded-[2vw] transition-[background-color,border-color,box-shadow,translate] duration-300 flex flex-col items-center justify-center flex-1 w-full
                                        bg-transparent border-4 border-white/50 backdrop-blur-xs
                                        hover:bg-cyan-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] hover:-translate-y-2">
                             <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
@@ -85,7 +85,7 @@
 
                         <!-- 下: 会員情報 -->
                          <button @click="handleHomeButtonClick('member_info')"
-                                class="group relative overflow-hidden rounded-[2vw] transition-all duration-300 flex flex-col items-center justify-center flex-1 w-full
+                                class="group relative overflow-hidden rounded-[2vw] transition-[background-color,border-color,box-shadow,translate] duration-300 flex flex-col items-center justify-center flex-1 w-full
                                        bg-transparent border-4 border-white/50 backdrop-blur-xs
                                        hover:bg-indigo-900/20 hover:border-white/80 hover:shadow-[0_0_50px_rgba(129,140,248,0.4)] hover:-translate-y-2">
                             <div class="relative z-10 flex flex-col items-center space-y-[0.5vh]">
@@ -108,7 +108,7 @@
                 <!-- 入力エリア: flex-1 で50%確保 -->
                 <div class="relative flex items-center flex-1">
                     <button @click="toggleSpeechRecognition" 
-                            class="mr-[1vw] p-[1vh] aspect-square rounded-full transition-all duration-200 focus:outline-hidden shadow-[0_0_15px_rgba(0,0,0,0.3)] hover:scale-105 active:scale-95 border-2 backdrop-blur-md"
+                            class="mr-[1vw] p-[1vh] aspect-square rounded-full transition-[color,background-color,border-color,box-shadow,scale] duration-200 focus:outline-hidden shadow-[0_0_15px_rgba(0,0,0,0.3)] hover:scale-105 active:scale-95 border-2 backdrop-blur-md"
                             :class="isRecording ? 'bg-pink-600/80 text-white hover:bg-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)] animate-pulse border-pink-400/80' : 'bg-[#0B1026]/70 border-indigo-400/40 text-indigo-200 hover:bg-[#0B1026]/80 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(129,140,248,0.3)]'">
                         <svg v-if="!isRecording" class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
                         <svg v-else class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
@@ -116,17 +116,17 @@
 
                     <input type="text" v-model="userInput" @keydown.enter.prevent="sendHomeMessage" 
                            placeholder="AI司書に話しかける..."
-                           class="w-full bg-[#0B1026]/70 backdrop-blur-md border-2 border-indigo-400/30 rounded-full h-[9vh] px-[2vw] text-indigo-100 placeholder-indigo-300/50 focus:outline-hidden focus:border-cyan-400 focus:bg-[#0B1026]/80 focus:shadow-[0_0_15px_rgba(34,211,238,0.3)] transition-all shadow-inner text-[1.5vw]">
+                           class="w-full bg-[#0B1026]/70 backdrop-blur-md border-2 border-indigo-400/30 rounded-full h-[9vh] px-[2vw] text-indigo-100 placeholder-indigo-300/50 focus:outline-hidden focus:border-cyan-400 focus:bg-[#0B1026]/80 focus:shadow-[0_0_15px_rgba(34,211,238,0.3)] transition-[background-color,border-color,box-shadow] shadow-inner text-[1.5vw]">
                 </div>
 
                 <div class="flex space-x-[0.5vw] items-center justify-end flex-1">
-                     <button @click="toggleSpeech" class="flex items-center px-[2.2vw] py-[2vh] bg-[#0B1026]/70 backdrop-blur-md hover:bg-[#0B1026]/80 text-indigo-200 font-bold rounded-[1.2vw] transition-all duration-300 border-2 border-indigo-400/40 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(129,140,248,0.4)] text-[1.4vw]" :class="{'text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.2)] border-cyan-400/50': isSpeechEnabled}">
+                     <button @click="toggleSpeech" class="flex items-center px-[2.2vw] py-[2vh] bg-[#0B1026]/70 backdrop-blur-md hover:bg-[#0B1026]/80 text-indigo-200 font-bold rounded-[1.2vw] transition-[color,background-color,border-color,box-shadow] duration-300 border-2 border-indigo-400/40 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(129,140,248,0.4)] text-[1.4vw]" :class="{'text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.2)] border-cyan-400/50': isSpeechEnabled}">
                         <span v-if="isSpeechEnabled">読み上げ ON</span>
                         <span v-else>読み上げ OFF</span>
                      </button>
 
 
-                    <button @click="logout" class="flex items-center px-[2.2vw] py-[2vh] bg-[#0B1026]/70 backdrop-blur-md hover:bg-[#0B1026]/80 text-pink-300 font-bold rounded-[1.2vw] transition-all duration-300 border-2 border-pink-400/40 hover:border-pink-400 hover:shadow-[0_0_15px_rgba(244,114,182,0.4)] text-[1.4vw]">
+                    <button @click="logout" class="flex items-center px-[2.2vw] py-[2vh] bg-[#0B1026]/70 backdrop-blur-md hover:bg-[#0B1026]/80 text-pink-300 font-bold rounded-[1.2vw] transition-[color,background-color,border-color,box-shadow] duration-300 border-2 border-pink-400/40 hover:border-pink-400 hover:shadow-[0_0_15px_rgba(244,114,182,0.4)] text-[1.4vw]">
                         ログアウト
                     </button>
                 </div>
@@ -199,7 +199,7 @@
                             </button>
 
                             <input type="text" v-model="userInput" @keydown.enter="sendChatMessage" placeholder="メッセージを入力..." 
-                                   class="w-full bg-slate-50 border border-slate-300 rounded-xl py-4 pl-6 pr-32 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all">
+                                   class="w-full bg-slate-50 border border-slate-300 rounded-xl py-4 pl-6 pr-32 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-[border-color,box-shadow]">
                             <button @click="sendChatMessage" 
                                     class="absolute right-2 top-2 bottom-2 bg-blue-600 text-white px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-md">
                                 送信
@@ -226,7 +226,7 @@
                                 <div v-for="book in suggestedGroups.picks" :key="book.id" @click="selectBook(book.id)"
                                      class="group cursor-pointer flex flex-col items-center"
                                      :class="{ 'scale-105': selectedBook?.id === book.id }">
-                                    <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-all duration-300 border-2"
+                                    <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-[border-color,box-shadow] duration-300 border-2"
                                          :class="selectedBook?.id === book.id ? 'border-blue-500 ring-4 ring-blue-100' : 'border-transparent'">
                                         <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500">
                                         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors"></div>
@@ -240,7 +240,7 @@
                                 <div class="grid grid-cols-6 gap-3">
                                     <div v-for="book in suggestedGroups.others" :key="book.id" @click="selectBook(book.id)"
                                          class="group cursor-pointer flex flex-col items-center">
-                                        <div class="relative w-full aspect-[2/3] rounded-sm overflow-hidden shadow-xs group-hover:shadow-md transition-all duration-300 border"
+                                        <div class="relative w-full aspect-[2/3] rounded-sm overflow-hidden shadow-xs group-hover:shadow-md transition-[border-color,box-shadow] duration-300 border"
                                              :class="selectedBook?.id === book.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'">
                                             <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
                                         </div>
@@ -252,7 +252,7 @@
                     </div>
                     <!-- モーダル化に伴い非表示化（必要なら削除） 
                      <button @click="askAboutBook" :disabled="!selectedBook"
-                            class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-teal-600 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed transition-all transform active:scale-95 flex items-center justify-center">
+                            class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-teal-600 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed transition-[box-shadow,--tw-gradient-from,--tw-gradient-to,scale] transform active:scale-95 flex items-center justify-center">
                         この本について詳しく聞く
                     </button>
                     -->
@@ -312,10 +312,10 @@
                                 <button @click="closeBookDetail" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-600 font-bold hover:bg-slate-50 transition-colors">
                                     閉じる
                                 </button>
-                                <button @click="searchThisBook" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-teal-600 transition-all flex items-center">
+                                <button @click="searchThisBook" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-teal-600 transition-[box-shadow,--tw-gradient-from,--tw-gradient-to] flex items-center">
                                     書籍検索で探す
                                 </button>
-                                <button @click="askAboutBookFromModal" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-lg hover:shadow-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center">
+                                <button @click="askAboutBookFromModal" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-lg hover:shadow-xl hover:from-blue-700 hover:to-indigo-700 transition-[box-shadow,--tw-gradient-from,--tw-gradient-to] flex items-center">
                                     関連本を探す
                                 </button>
                             </div>

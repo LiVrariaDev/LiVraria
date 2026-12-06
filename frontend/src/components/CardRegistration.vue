@@ -37,7 +37,7 @@
               type="text"
               v-model="manualCardId"
               placeholder="例: 0123456789ABCDEF"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-[border-color,box-shadow]"
               @keydown.enter="registerCardManual"
             />
             <button
@@ -132,7 +132,7 @@
               type="text"
               v-model="newCardId"
               placeholder="例: FEDCBA9876543210"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
+              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-[border-color,box-shadow]"
               @keydown.enter="confirmCardChange"
             />
             <button
