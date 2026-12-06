@@ -9,4 +9,4 @@ convert assets-src/bg_original.jpg -gravity center -crop 4000x2250+0+0 +repage \
   -resize 1920x1080 -quality 85 -strip -interlace JPEG frontend/public/bg.jpg
 ```
 
-`bg.jpg` を変えたら、サブ画面の動画も作り直す（`scripts/encode_videos.sh`、[frontend/README.md](../frontend/README.md)）。
+サブ画面の動画（`scripts/encode_videos.sh`）は、`bg.jpg` ではなく `bg_original.jpg` から背景を切り抜いて作る。写真を変えたら、動画も作り直す（[frontend/README.md](../frontend/README.md)）。

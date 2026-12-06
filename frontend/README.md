@@ -30,14 +30,18 @@ Vite はリポジトリルートを環境変数の読込先に設定していま
 
 ## サブ画面の動画
 
-サブ画面（`/?view=secondary`）の司書の動画は `public/video720/*.mp4`（H.264・1280×720・30fps・音声なし。背景の `bg.jpg` と黒 40% の重ねを焼き込んである）を使う。元は `public/webm/*.webm`（透過付きの VP9）で、透過付きの VP9 はラズパイではハードウェアで再生できず CPU を大きく使うため変換している。
+サブ画面（`/?view=secondary`）の司書の動画は `public/video/*.mp4`（H.264 High・1920×1080・30fps・CRF 18・音声なし・色の情報は BT.709。背景の写真と黒 40% の重ねを焼き込んである）を使う。元は `public/webm/*.webm`（透過付きの VP9）で、透過付きの VP9 はラズパイではハードウェアで再生できず CPU を大きく使うため変換している。背景は、縮めた `bg.jpg` ではなく元の写真 `assets-src/bg_original.jpg` から切り抜いて画質を保つ。
 
-webm や `bg.jpg` を変えたら、リポジトリのルートで作り直す。ffmpeg（ffprobe を含む）が必要。
+webm や背景の写真を変えたら、リポジトリのルートで作り直す。ffmpeg（ffprobe と libvpx を含む）が必要。
 
 ```bash
-scripts/encode_videos.sh            # すべて
-scripts/encode_videos.sh idle_loop  # 名前を指定
+scripts/encode_videos.sh                       # すべて
+scripts/encode_videos.sh idle_loop             # 名前を指定
+FPS=15 scripts/encode_videos.sh idle_loop      # その動画だけフレームレートを変える（長さは変わらない）
+SIZE=1600x900 CRF=20 scripts/encode_videos.sh  # 解像度と画質を変える
 ```
+
+環境変数 `SIZE`（既定 `1920x1080`）、`CRF`（既定 `18`。小さいほど高画質）、`FPS`（既定 `30`）、`BG`（背景の画像）で変えられる。
 
 ## ビルド
 

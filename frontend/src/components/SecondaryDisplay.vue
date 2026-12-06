@@ -1,7 +1,7 @@
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-black text-white font-sans">
     
-    <!-- 背景（bg.jpg と黒 40% の重ね）は動画に焼き込んである（scripts/encode_videos.sh）。
+    <!-- 背景（背景の写真と黒 40% の重ね）は動画に焼き込んである（scripts/encode_videos.sh）。
          透過付きの webm はラズパイで CPU を大きく使うため、ハードウェアで再生できる H.264 の mp4 を使う -->
 
     <!-- Video A (Buffer 1) -->
@@ -58,29 +58,29 @@ import { waitForFirstFrame } from '../utils/waitForFirstFrame';
 import { releaseVideo } from '../utils/releaseVideo';
 
 // --- 動画ファイルの定義 ---
-// public/webm/*.webm（透過付きの元）から scripts/encode_videos.sh で作った、背景入りの 720p の mp4
+// public/webm/*.webm（透過付きの元）から scripts/encode_videos.sh で作った、背景入りの H.264 の mp4（既定は 1920x1080・30fps）
 const VIDEOS = {
   // 通常 (Neutral)
-  idle_loop: '/video720/idle_loop.mp4',
-  neutral_talking: '/video720/neutral_talking.mp4', // 今回は未使用
+  idle_loop: '/video/idle_loop.mp4',
+  neutral_talking: '/video/neutral_talking.mp4', // 今回は未使用
 
   // 思考 (Thinking)
-  thinking_start: '/video720/thinking_start.mp4',
-  thinking_talking: '/video720/thinking_talking.mp4', // 今回は未使用
-  thinking_loop: '/video720/thinking_loop.mp4',
-  thinking_return: '/video720/thinking_return.mp4',
+  thinking_start: '/video/thinking_start.mp4',
+  thinking_talking: '/video/thinking_talking.mp4', // 今回は未使用
+  thinking_loop: '/video/thinking_loop.mp4',
+  thinking_return: '/video/thinking_return.mp4',
 
   // 笑顔 (Happy)
-  happy_start: '/video720/happy_start.mp4',
-  happy_talking: '/video720/happy_talking.mp4', // 今回は未使用
-  happy_loop: '/video720/happy_loop.mp4',
-  happy_return: '/video720/happy_return.mp4',
+  happy_start: '/video/happy_start.mp4',
+  happy_talking: '/video/happy_talking.mp4', // 今回は未使用
+  happy_loop: '/video/happy_loop.mp4',
+  happy_return: '/video/happy_return.mp4',
 
   // 困り顔 (Sorry)
-  sorry_start: '/video720/sorry_start.mp4',
-  sorry_talking: '/video720/sorry_talking.mp4', // 今回は未使用
-  sorry_loop: '/video720/sorry_loop.mp4',
-  sorry_return: '/video720/sorry_return.mp4',
+  sorry_start: '/video/sorry_start.mp4',
+  sorry_talking: '/video/sorry_talking.mp4', // 今回は未使用
+  sorry_loop: '/video/sorry_loop.mp4',
+  sorry_return: '/video/sorry_return.mp4',
 };
 
 // --- ステート管理 ---
