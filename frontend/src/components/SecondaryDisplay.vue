@@ -10,7 +10,7 @@
       ref="videoA"
       class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'A', 'opacity-0 z-0': activeVideo !== 'A' }"
-      :src="srcA"
+      :src="srcA || undefined"
       :loop="activeVideo === 'A' && isLooping"
       muted playsinline
       @ended="handleVideoEnded('A')"
@@ -22,7 +22,7 @@
       ref="videoB"
       class="absolute inset-0 w-full h-full object-cover"
       :class="{ 'opacity-100 z-20': activeVideo === 'B', 'opacity-0 z-0': activeVideo !== 'B' }"
-      :src="srcB"
+      :src="srcB || undefined"
       :loop="activeVideo === 'B' && isLooping"
       muted playsinline
       @ended="handleVideoEnded('B')"
@@ -55,6 +55,7 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { createDisplayReceiver } from '../services/displayChannel';
 import { waitForFirstFrame } from '../utils/waitForFirstFrame';
+import { releaseVideo } from '../utils/releaseVideo';
 
 // --- 動画ファイルの定義 ---
 // public/webm/*.webm（透過付きの元）から scripts/encode_videos.sh で作った、背景入りの 720p の mp4
@@ -201,8 +202,22 @@ const shouldPlayImmediately = () => {
 
 // --- 動画制御ロジック ---
 
+// 見えていない方のプレイヤーを止めて、動画を外す。
+// ref を空にしてから外す（ref が古いままだと、次に同じ動画を入れたとき Vue が src を付け直さない）
+const releasePlayer = async (playerId) => {
+  const srcRef = playerId === 'A' ? srcA : srcB;
+  srcRef.value = '';
+  await nextTick();
+  releaseVideo(playerId === 'A' ? videoA.value : videoB.value);
+};
+
+// playNextInQueue の世代。再生を待つ間に次の呼び出しが始まったら、古い呼び出しはプレイヤーを外さない
+// （後から始まった呼び出しが、外そうとしているプレイヤーに次の動画を読み込んでいることがある）
+let playGeneration = 0;
+
 const playNextInQueue = async () => {
   if (playbackQueue.value.length === 0) return;
+  const gen = ++playGeneration;
 
   const nextVideoKey = playbackQueue.value.shift();
   const nextSrc = VIDEOS[nextVideoKey];
@@ -240,13 +255,14 @@ const playNextInQueue = async () => {
     await nextTick();
     // videoChangeCount.value++; // カウンタ削除
     
-    // 前のプレイヤーを停止
-    const prevPlayer = nextPlayerId === 'A' ? videoB.value : videoA.value;
-    prevPlayer.pause();
-    prevPlayer.currentTime = 0;
+    // 見えなくなった方は止めて src も外す（隠れたまま動画を持ち続けると、ラズパイで CPU とメモリを使う）
+    const prevPlayerId = nextPlayerId === 'A' ? 'B' : 'A';
+    if (gen === playGeneration) await releasePlayer(prevPlayerId);
     
   } catch (e) {
     console.error("Play failed:", e);
+    // 再生できなかった方は見えないままなので、同じく手放す
+    if (gen === playGeneration) await releasePlayer(nextPlayerId);
     if (playbackQueue.value.length > 0) playNextInQueue();
   }
 };
@@ -370,7 +386,6 @@ onMounted(async () => {
   isLooping.value = true;
   await nextTick();
   player.play().catch(e => console.log("Init play error", e));
-  videoB.value.src = "";
 
   receiver = createDisplayReceiver({
     onSession: handleSession,
