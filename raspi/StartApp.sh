@@ -53,6 +53,11 @@ place_window() {
     return 1
 }
 
+# 動画はハードウェアで再生しない（--disable-accelerated-video-decode）。
+# ラズパイ 4 のハードウェア再生（V4L2）の映像を Xwayland（--ozone-platform=x11）上の Chromium が画面に渡せず、
+# GPU の処理が落ちて（Restarting GPU process due to unrecoverable error）サブ画面の動画が白くなるため。
+# メインとサブは同じプロファイルで1つの Chromium として動き、最初に起動したメインの設定が効くので、メイン側に必ず付ける。
+
 # 1. メイン画面 (操作用)
 chromium \
   --app="$SERVER_URL" \
@@ -60,6 +65,7 @@ chromium \
   --force-device-scale-factor=0.8 \
   --autoplay-policy=no-user-gesture-required \
   --ozone-platform=x11 \
+  --disable-accelerated-video-decode \
   --user-data-dir="$PROFILE_DIR" \
   --touch-events=enabled \
   --disable-touch-drag-drop \
@@ -75,6 +81,7 @@ chromium \
   --user-data-dir="$PROFILE_DIR" \
   --autoplay-policy=no-user-gesture-required \
   --ozone-platform=x11 \
+  --disable-accelerated-video-decode \
   --unsafely-treat-insecure-origin-as-secure="$SERVER_URL" &
 
 echo "Secondary display launched."
