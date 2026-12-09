@@ -1,14 +1,6 @@
 <template>
     <div class="w-screen h-screen font-sans text-gray-800 bg-[#0B1026] overflow-hidden">
 
-        <!-- ===== 診断用 ===== -->
-        <img 
-            src="/bg.jpg" 
-            style="display: none;" 
-            @error="handleImageError" 
-            @load="handleImageLoad"
-        />
-
         <!-- ===== ホームページ表示 ===== -->
         <div v-if="currentPage === 'home'" class="relative flex flex-col w-full h-full overflow-auto select-none">
             <!-- 背景画像エリア -->
@@ -228,7 +220,7 @@
                                      :class="{ 'scale-105': selectedBook?.id === book.id }">
                                     <div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-all duration-300 border-2"
                                          :class="selectedBook?.id === book.id ? 'border-blue-500 ring-4 ring-blue-100' : 'border-transparent'">
-                                        <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500">
+                                        <img :src="book.cover" :alt="book.title" loading="lazy" decoding="async" class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500">
                                         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors"></div>
                                     </div>
                                     <h3 class="mt-3 font-bold text-sm text-slate-700 text-center group-hover:text-blue-600 transition-colors line-clamp-2">{{ book.title }}</h3>
@@ -242,7 +234,7 @@
                                          class="group cursor-pointer flex flex-col items-center">
                                         <div class="relative w-full aspect-[2/3] rounded overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300 border"
                                              :class="selectedBook?.id === book.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'">
-                                            <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                            <img :src="book.cover" :alt="book.title" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                         </div>
                                         <p class="mt-1 text-[11px] leading-tight text-slate-600 text-center group-hover:text-blue-600 line-clamp-2">{{ book.title }}</p>
                                     </div>
@@ -329,23 +321,17 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue';
+import { defineAsyncComponent, ref, computed, onMounted, nextTick, onUnmounted } from 'vue';
 import { signOut, getIdToken } from "firebase/auth";
 import { auth } from '../firebaseConfig';
 import { api } from '../services/api'; 
 import { splitRecommendedBooks } from '../services/books';
 import { isRaspiTtsAvailable, speakOnRaspi } from '../services/nfc';
-import BookSearch from './BookSearch.vue';
-import MemberInfoPage from './MemberInfoPage.vue'; 
 import QrCode from './QrCode.vue';
 import { getDisplaySender } from '../services/displayChannel';
 
-const handleImageError = () => {
-    alert("【画像読み込みエラー】\n publicフォルダに 'bg.jpg' が見つかりません。");
-};
-const handleImageLoad = () => {
-    console.log("画像の読み込みに成功しました！");
-};
+const BookSearch = defineAsyncComponent(() => import('./BookSearch.vue'));
+const MemberInfoPage = defineAsyncComponent(() => import('./MemberInfoPage.vue'));
 
 const isSpeechEnabled = ref(true);
 const selectedVoice = ref(null);

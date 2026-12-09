@@ -345,7 +345,7 @@ const checkAvailability = async (book) => {
     <div v-if="books.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div v-for="book in books" :key="book.isbn" class="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-4 flex gap-4 border border-gray-100">
              <div class="w-24 flex-shrink-0">
-                <img :src="book.mediumImageUrl || 'https://placehold.co/100x150?text=No+Image'" alt="表紙" class="w-full rounded shadow-sm">
+                <img :src="book.mediumImageUrl || 'https://placehold.co/100x150?text=No+Image'" alt="表紙" loading="lazy" decoding="async" class="w-full rounded shadow-sm">
             </div>
             <div class="flex-1 flex flex-col justify-between">
                 <div>

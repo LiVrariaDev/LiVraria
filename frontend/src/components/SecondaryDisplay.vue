@@ -2,7 +2,7 @@
   <div class="relative w-screen h-screen overflow-hidden bg-black text-white font-sans">
     
     <!-- 背景画像 (ユーザー指定: 16:9 PNG) -->
-    <img src="/bg.jpg" class="absolute inset-0 w-full h-full object-cover z-0" alt="Background" onerror="this.style.display='none'" />
+    <img src="/bg.jpg?v=2" class="absolute inset-0 w-full h-full object-cover z-0" alt="Background" onerror="this.style.display='none'" />
     <div class="absolute inset-0 bg-black/40 z-10 pointer-events-none"></div>
     
     <!-- Video A (Buffer 1) -->
