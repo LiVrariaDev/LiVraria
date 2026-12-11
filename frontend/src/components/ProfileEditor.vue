@@ -1,18 +1,18 @@
 <template>
   <div class="max-w-2xl mx-auto">
     <!-- ローディング状態 -->
-    <div v-if="isLoading" class="bg-white rounded-2xl shadow-md p-8 text-center">
+    <div v-if="isLoading" class="bg-white rounded-2xl shadow-md border section-border p-8 text-center">
       <div class="flex justify-center items-center space-x-2 h-20">
-        <div class="w-3 h-3 bg-purple-400 rounded-full animate-bounce"></div>
-        <div class="w-3 h-3 bg-purple-400 rounded-full animate-bounce delay-75"></div>
-        <div class="w-3 h-3 bg-purple-400 rounded-full animate-bounce delay-150"></div>
+        <div class="w-3 h-3 section-dot rounded-full animate-bounce"></div>
+        <div class="w-3 h-3 section-dot rounded-full animate-bounce delay-75"></div>
+        <div class="w-3 h-3 section-dot rounded-full animate-bounce delay-150"></div>
       </div>
       <p class="text-slate-600 mt-4">情報を読み込み中...</p>
     </div>
 
     <!-- フォーム -->
-    <div v-else class="bg-white rounded-2xl shadow-md p-8">
-      <h2 class="text-2xl font-bold text-slate-700 mb-2">
+    <div v-else class="bg-white rounded-2xl shadow-md border section-border p-8">
+      <h2 class="text-2xl font-bold section-ink mb-2">
         基本情報を変更
       </h2>
       <p class="text-sm text-slate-500 mb-6">初回登録時の情報を編集できます</p>
@@ -28,7 +28,7 @@
             v-model="formData.name"
             placeholder="例: 太郎"
             required
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-[border-color,box-shadow]"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-[outline-color,outline-width,outline-offset]"
           />
           <p class="text-xs text-slate-500 mt-1">AIとの会話の中で親しみを込めて呼びかけられます</p>
         </div>
@@ -40,15 +40,15 @@
           </label>
           <div class="flex space-x-4">
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input type="radio" v-model="formData.gender" value="男性" class="w-4 h-4" />
+              <input type="radio" v-model="formData.gender" value="男性" class="section-choice w-4 h-4" />
               <span class="text-slate-700">男性</span>
             </label>
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input type="radio" v-model="formData.gender" value="女性" class="w-4 h-4" />
+              <input type="radio" v-model="formData.gender" value="女性" class="section-choice w-4 h-4" />
               <span class="text-slate-700">女性</span>
             </label>
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input type="radio" v-model="formData.gender" value="その他" class="w-4 h-4" />
+              <input type="radio" v-model="formData.gender" value="その他" class="section-choice w-4 h-4" />
               <span class="text-slate-700">その他</span>
             </label>
           </div>
@@ -65,7 +65,7 @@
             min="0"
             max="150"
             required
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-[border-color,box-shadow]"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-[outline-color,outline-width,outline-offset]"
           />
         </div>
 
@@ -77,7 +77,7 @@
           <div class="relative">
             <select
               v-model="formData.live_pref"
-              class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 appearance-none focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-[border-color,box-shadow]"
+              class="w-full bg-white section-field border rounded-lg py-3 px-4 appearance-none transition-[outline-color,outline-width,outline-offset]"
             >
               <option value="" disabled>選択してください</option>
               <option v-for="pref in PREFECTURES" :key="pref" :value="pref">
@@ -99,7 +99,7 @@
             type="text"
             v-model="formData.live_city"
             placeholder="例: 渋谷区"
-            class="w-full bg-slate-50 border border-slate-300 rounded-lg py-3 px-4 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-[border-color,box-shadow]"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-[outline-color,outline-width,outline-offset]"
           />
         </div>
 
@@ -120,14 +120,14 @@
           <button
             type="button"
             @click="resetForm"
-            class="flex-1 bg-slate-200 text-slate-700 font-bold py-3 rounded-lg hover:bg-slate-300 transition-colors"
+            class="flex-1 section-secondary font-bold py-3 rounded-lg transition-colors"
           >
             リセット
           </button>
           <button
             type="submit"
             :disabled="isSaving"
-            class="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-3 rounded-lg shadow-md hover:shadow-lg hover:from-purple-600 hover:to-pink-600 disabled:from-gray-400 disabled:to-gray-400 transition-[box-shadow,--tw-gradient-from,--tw-gradient-to,scale] transform active:scale-95 flex items-center justify-center space-x-2"
+            class="flex-1 section-primary font-bold py-3 rounded-lg shadow-md transition-colors transform active:scale-95 flex items-center justify-center space-x-2"
           >
             <span v-if="!isSaving">変更を保存</span>
             <span v-else>⏳ 保存中...</span>
@@ -136,7 +136,7 @@
       </form>
 
       <!-- 最終更新日時 -->
-      <div v-if="lastUpdated" class="mt-8 pt-6 border-t border-slate-200">
+      <div v-if="lastUpdated" class="mt-8 pt-6 border-t section-border">
         <p class="text-xs text-slate-500 text-center">
           最終更新: {{ lastUpdated }}
         </p>

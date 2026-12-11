@@ -11,7 +11,9 @@ test('ログイン画面は紫〜ピンクのグラデーションとぼかし�
   }
 });
 
-test('ログイン画面の背景はメイン画面と同じ写真に濃い紺の半透明を重ねる', () => {
-  assert.ok(login.includes("url('/bg.jpg"));
-  assert.ok(login.includes('rgba(10, 20, 40, 0.6)'));
+test('ログイン画面は白いパネルとログイン用の配色を使う', () => {
+  assert.ok(login.includes('data-theme="login"'));
+  assert.match(login, /class="login-panel[^"]*bg-white/);
+  assert.match(login, /class="section-primary[^"]*"/);
+  assert.match(login, /class="section-secondary[^"]*"/);
 });

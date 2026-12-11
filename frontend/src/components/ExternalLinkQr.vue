@@ -4,18 +4,20 @@
     <Transition name="fade">
       <div
         v-if="url"
+        :data-theme="theme"
         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
         @click.self="close"
         data-testid="external-link-qr"
       >
         <div class="bg-white rounded-3xl p-6 max-w-md w-full flex flex-col items-center text-center shadow-2xl">
-          <p class="text-lg font-bold text-slate-800 mb-1">スマートフォンで読み取ってください</p>
+          <p class="text-lg font-bold text-slate-800 section-ink mb-1">スマートフォンで読み取ってください</p>
           <p class="text-xs text-slate-500 mb-4">この端末ではほかのページに移れないため、QR コードで開いてください。</p>
           <QrCode :url="url" :size="256" alt="リンク先の QR コード" class="max-w-[70vw] max-h-[50vh]" />
           <p class="mt-4 text-xs text-slate-600 break-all">{{ url }}</p>
           <button
             type="button"
-            class="mt-6 w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 rounded-full transition-colors"
+            :class="theme ? 'section-primary' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'"
+            class="mt-6 w-full font-bold py-3 rounded-full transition-colors"
             @click="close"
           >
             閉じる
@@ -34,6 +36,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import QrCode from './QrCode.vue';
 
 const url = ref('');
+const theme = ref(null);
 
 /** 押された要素が外へのリンクなら、その URL を返す。そうでなければ null。 */
 const externalUrlOf = (event) => {
@@ -55,6 +58,7 @@ const onClick = (event) => {
   const href = externalUrlOf(event);
   if (!href) return;
   event.preventDefault();
+  theme.value = event.target.closest('[data-theme]')?.dataset.theme ?? null;
   url.value = href;
 };
 

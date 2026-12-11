@@ -1,16 +1,10 @@
 <template>
-  <!-- 上下に十分な余白(py-12)を取ってスクロールしやすくする。背景はメイン画面と同じ写真に濃い紺の半透明を重ねる -->
-  <div class="relative flex items-center justify-center min-h-screen py-12 font-sans bg-[#0B1026]">
-    <div class="fixed inset-0 z-0 bg-cover bg-center"
-         :style="{ backgroundImage: `linear-gradient(rgba(10, 20, 40, 0.6), rgba(10, 20, 40, 0.6)), url('/bg.jpg?v=2')` }">
-    </div>
-
-    <!-- カードコンテナ（z-indexを指定して背景より手前に表示） -->
-    <div class="relative w-full max-w-lg p-8 bg-white/90 backdrop-blur-xs rounded-2xl shadow-2xl z-10 my-4 mx-4">
-      
+  <main data-theme="login" class="login-page flex min-h-screen items-center justify-center px-4 py-8 font-sans">
+    <section class="login-panel w-full max-w-lg rounded-2xl bg-white px-6 py-7 sm:px-8"
+             aria-labelledby="login-wordmark">
       <!-- ヘッダー -->
       <div class="text-center mb-8">
-        <h2 class="text-4xl font-extrabold text-gray-900 tracking-tight">LiVraria</h2>
+        <h1 id="login-wordmark" class="section-ink text-4xl font-black tracking-tight">LiVraria</h1>
         <p class="mt-2 text-sm text-gray-600">
           {{ isRegisterMode ? 'アカウントを作成して始める' : 'AI司書との対話へようこそ' }}
         </p>
@@ -28,14 +22,14 @@
         <!-- ログイン/登録 共通項目 -->
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
-            <input v-model="email" type="email" required placeholder="name@example.com"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+            <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
+            <input id="login-email" v-model="email" type="email" autocomplete="email" required placeholder="name@example.com"
+                   class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">パスワード</label>
-            <input v-model="password" type="password" required placeholder="••••••••"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+            <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">パスワード</label>
+            <input id="login-password" v-model="password" type="password" :autocomplete="isRegisterMode ? 'new-password' : 'current-password'" required placeholder="••••••••"
+                   class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
           </div>
         </div>
 
@@ -48,13 +42,13 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">お名前 (ニックネーム可)</label>
             <input v-model="profile.name" type="text" required placeholder="例: 読書 太郎"
-                   class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+                   class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">性別</label>
-              <select v-model="profile.gender" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+              <select v-model="profile.gender" required class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
                 <option value="" disabled>選択してください</option>
                 <option value="male">男性</option>
                 <option value="female">女性</option>
@@ -65,14 +59,14 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">年齢</label>
               <input v-model="profile.age" type="number" required min="0" max="120" placeholder="20"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+                     class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">お住まいの都道府県</label>
-              <select v-model="profile.live_pref" required class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+              <select v-model="profile.live_pref" required class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
                 <option value="" disabled>選択</option>
                 <option v-for="pref in prefectures" :key="pref" :value="pref">{{ pref }}</option>
               </select>
@@ -80,7 +74,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">市区町村 (任意)</label>
               <input v-model="profile.live_city" type="text" placeholder="例: 千代田区"
-                     class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-[border-color,box-shadow] outline-hidden">
+                     class="w-full px-4 py-3 section-page border section-field rounded-lg transition-colors">
             </div>
           </div>
         </div>
@@ -88,9 +82,9 @@
         <!-- アクションボタン -->
         <div class="pt-2 flex flex-col space-y-4">
           <!-- 1. 通常のログイン/登録ボタン -->
-          <button type="submit" 
+          <button type="submit"
                 :disabled="isLoading"
-                class="w-full px-4 py-3 text-lg font-bold text-white bg-[#0B1026] rounded-lg hover:bg-[#1a2550] transform hover:-translate-y-0.5 transition-[background-color,translate,box-shadow,opacity] duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                class="section-primary w-full px-4 py-3 text-lg font-bold rounded-lg transition-colors disabled:cursor-not-allowed">
             <span v-if="isLoading">処理中...</span>
             <span v-else>{{ isRegisterMode ? '登録してはじめる' : 'ログイン' }}</span>
           </button>
@@ -99,14 +93,14 @@
           <div v-if="!isRegisterMode" class="w-full pt-2">
             <div class="relative flex items-center justify-center mb-4">
               <div class="w-full border-t border-gray-300"></div>
-              <span class="absolute px-3 bg-white/90 text-xs text-gray-400">または</span>
+              <span class="absolute px-3 bg-white text-xs text-slate-600">または</span>
             </div>
 
             <button
               type="button"
               @click="startNfcLogin"
               :disabled="isLoading || isReadingNfc"
-              class="w-full px-4 py-3 text-lg font-bold text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transform hover:-translate-y-0.5 transition-[background-color,translate,box-shadow,opacity] duration-200 shadow-lg hover:shadow-cyan-500/30 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+              class="section-secondary w-full px-4 py-3 text-lg font-bold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span v-if="!isReadingNfc">NFCでログイン</span>
               <span v-else class="animate-pulse">カードをかざしてください...</span>
@@ -116,14 +110,14 @@
           <!-- 3. 新規登録/ログイン切り替えリンク (一番下) -->
           <div class="pt-2">
              <button type="button" @click="toggleMode"
-                  class="w-full text-sm text-cyan-700 hover:text-cyan-900 font-semibold focus:outline-hidden underline text-center">
+                  class="w-full text-sm section-link font-semibold underline text-center">
               {{ isRegisterMode ? 'すでにアカウントをお持ちの方はログイン' : 'アカウントをお持ちでない方は新規登録' }}
             </button>
           </div>
         </div>
       </form>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
 
 <script setup>

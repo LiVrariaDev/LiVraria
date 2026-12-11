@@ -295,29 +295,25 @@ const checkAvailability = async (book) => {
 
 <template>
   <div class="p-6 max-w-4xl mx-auto">
-    <h1 class="text-3xl font-bold mb-6 text-gray-800 flex items-center gap-2">
-        蔵書検索
-    </h1>
-
-    <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <div class="bg-white p-6 rounded-lg shadow-md border section-border mb-8">
         <div class="flex gap-2 mb-4">
             <input 
             v-model="query" 
             @keyup.enter="searchBooks"
             type="text" 
             placeholder="本のタイトル、著者など" 
-            class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            class="flex-1 p-3 border section-field rounded-lg"
             />
             <button 
             @click="searchBooks" 
             :disabled="loading"
-            class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors font-bold"
+            class="section-primary px-6 py-3 rounded-lg transition-colors font-bold"
             >
             {{ loading ? '検索中...' : '検索' }}
             </button>
         </div>
  
-        <div class="flex items-center justify-between bg-blue-50 p-3 rounded-sm text-sm text-blue-800">
+        <div class="flex items-center justify-between section-soft p-3 rounded-sm text-sm">
             <div>
                 <span class="font-bold">検索対象の図書館:</span>
                 <span v-if="myLibraries.length > 0" class="ml-2">
@@ -329,7 +325,7 @@ const checkAvailability = async (book) => {
             </div>
             <button 
                 @click="showLibModal = true"
-                class="text-blue-600 underline hover:text-blue-800 cursor-pointer font-bold"
+                class="section-link underline cursor-pointer font-bold"
             >
                 設定を変更
             </button>
@@ -343,26 +339,26 @@ const checkAvailability = async (book) => {
       <p>{{ error }}</p>
     </div>
     <div v-if="books.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div v-for="book in books" :key="book.isbn" class="bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow p-4 flex gap-4 border border-gray-100">
+        <div v-for="book in books" :key="book.isbn" class="bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow p-4 flex gap-4 border section-border">
              <div class="w-24 flex-shrink-0">
-                <img :src="book.mediumImageUrl || 'https://placehold.co/100x150?text=No+Image'" alt="表紙" class="w-full rounded-sm shadow-xs">
+                <img :src="book.mediumImageUrl || 'https://placehold.co/100x150?text=No+Image'" alt="表紙" loading="lazy" decoding="async" class="w-full rounded-sm shadow-xs">
             </div>
             <div class="flex-1 flex flex-col justify-between">
                 <div>
-                    <h3 class="font-bold text-lg leading-tight mb-1 line-clamp-2">{{ book.title }}</h3>
+                    <h3 class="font-bold text-lg section-ink leading-tight mb-1 line-clamp-2">{{ book.title }}</h3>
                     <p class="text-sm text-gray-600 mb-2">{{ book.author }}</p>
                 </div>
                 <div class="mt-3 flex gap-2">
                     <button 
                         @click="checkAvailability(book)"
-                        class="flex-1 bg-emerald-500 text-white py-2 px-2 rounded-md text-sm font-bold hover:bg-emerald-600 transition-colors flex items-center justify-center gap-1"
+                        class="flex-1 section-primary py-2 px-2 rounded-md text-sm font-bold transition-colors flex items-center justify-center gap-1"
                     >
                         図書館で探す
                     </button>
                     <button 
                         v-if="book.isbn"
                         @click="checkUniversity(book)"
-                        class="flex-1 bg-indigo-500 text-white py-2 px-2 rounded-md text-sm font-bold hover:bg-indigo-600 transition-colors flex items-center justify-center gap-1"
+                        class="flex-1 section-secondary py-2 px-2 rounded-md text-sm font-bold transition-colors flex items-center justify-center gap-1"
                     >
                         大学図書館で探す
                     </button>
@@ -374,7 +370,7 @@ const checkAvailability = async (book) => {
 
     <div v-if="showLibModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="showLibModal = false">
         <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full h-[80vh] flex flex-col animate-fade-in-up">
-            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
+            <div class="p-4 border-b section-header flex justify-between items-center rounded-t-xl">
                 <h3 class="font-bold text-lg">検索する図書館を選ぶ</h3>
                 <button @click="showLibModal = false" class="text-gray-400 hover:text-gray-600" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
@@ -387,15 +383,15 @@ const checkAvailability = async (book) => {
                     v-model="libFilter"
                     type="text" 
                     placeholder="図書館名で絞り込み（例: 長泉、沼津...）" 
-                    class="w-full p-2 border border-gray-300 rounded-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    class="w-full p-2 border section-field rounded-sm"
                 />
                 <label class="mt-3 flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
-                    <input v-model="includeUniversity" type="checkbox" class="w-4 h-4 accent-blue-600" data-testid="include-university" />
+                    <input v-model="includeUniversity" type="checkbox" class="w-4 h-4 section-choice" data-testid="include-university" />
                     大学図書館も表示する
                 </label>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-4 bg-gray-50">
+            <div class="flex-1 overflow-y-auto p-4 section-page">
                 <div v-if="filteredAllLibraries.length === 0" class="text-center text-gray-500 py-8">
                     該当する図書館が見つかりません
                 </div>
@@ -405,14 +401,14 @@ const checkAvailability = async (book) => {
                         :key="lib.systemid"
                         @click="toggleLibrary(lib)"
                         class="p-3 rounded-sm border cursor-pointer transition-colors flex items-center justify-between"
-                        :class="isSelected(lib) ? 'bg-blue-100 border-blue-500 text-blue-900' : 'bg-white border-gray-200 hover:bg-gray-100'"
+                        :class="isSelected(lib) ? 'section-selected' : 'bg-white border-gray-200 hover:bg-gray-100'"
                     >
                         <span class="text-sm font-medium">
                             {{ lib.name }}
                             <span v-if="lib.label" class="text-xs text-gray-500">（{{ lib.label }}）</span>
-                            <span v-if="lib.isUniversity" class="ml-1 text-xs text-indigo-600">（大学）</span>
+                            <span v-if="lib.isUniversity" class="ml-1 text-xs section-ink">（大学）</span>
                         </span>
-                        <span v-if="isSelected(lib)"><svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="選択済み"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
+                        <span v-if="isSelected(lib)"><svg class="w-5 h-5 section-link" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="選択済み"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
                     </div>
                 </div>
             </div>
@@ -423,7 +419,7 @@ const checkAvailability = async (book) => {
                 </span>
                 <button 
                     @click="showLibModal = false" 
-                    class="px-6 py-2 bg-blue-600 text-white font-bold rounded-sm hover:bg-blue-700"
+                    class="px-6 py-2 section-primary font-bold rounded-sm"
                 >
                     完了
                 </button>
@@ -435,28 +431,28 @@ const checkAvailability = async (book) => {
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto animate-fade-in-up">
             <div class="p-6">
                 <div v-if="checkingStock" class="flex flex-col items-center justify-center py-8">
-                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-500 mb-2"></div>
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 section-spinner mb-2"></div>
                     <p class="text-gray-500">図書館の棚を確認中...</p>
                 </div>
 
                 <div v-else-if="availability && availability.length > 0" class="space-y-3">
                     <p class="text-sm text-gray-500 mb-2">あなたの地域の図書館状況:</p>
                     <!-- システム（○○市立図書館）ごとに、館ごとの状態を並べる。館名はカーリルの館のページへのリンク（押すと QR） -->
-                    <div v-for="system in availability" :key="system.systemid" class="p-3 bg-gray-50 rounded-sm border border-gray-100" data-testid="availability-system">
+                    <div v-for="system in availability" :key="system.systemid" class="p-3 section-page rounded-sm border section-border" data-testid="availability-system">
                         <div class="flex justify-between items-center gap-2">
-                            <a :href="system.url" class="font-medium text-blue-700 underline underline-offset-2">{{ system.name }}</a>
+                            <a :href="system.url" class="font-medium section-link underline underline-offset-2">{{ system.name }}</a>
                             <span v-if="system.state === 'none'" class="text-gray-400">蔵書なし</span>
                             <span v-else-if="system.state === 'running'" class="text-yellow-600">確認中...</span>
                             <span v-else-if="system.state === 'error'" class="text-gray-400">確認できませんでした</span>
                         </div>
                         <ul v-if="system.branches.length" class="mt-2 space-y-1">
                             <li v-for="branch in system.branches" :key="branch.libkey" class="flex justify-between items-center pl-3 text-sm">
-                                <a :href="branch.url" class="text-blue-700 underline underline-offset-2">{{ branch.libkey }}</a>
+                                <a :href="branch.url" class="section-link underline underline-offset-2">{{ branch.libkey }}</a>
                                 <span :class="branch.class">{{ branch.status }}</span>
                             </li>
                         </ul>
                         <p v-if="system.reserveUrl && system.state === 'found'" class="mt-2 pl-3 text-sm">
-                            <a :href="system.reserveUrl" class="text-blue-700 underline underline-offset-2">予約のページ</a>
+                            <a :href="system.reserveUrl" class="section-link underline underline-offset-2">予約のページ</a>
                         </p>
                     </div>
                 </div>
@@ -470,7 +466,7 @@ const checkAvailability = async (book) => {
                     <!-- カーリル API の利用条件: 図書館名・貸出状況を出すときはカーリルへのリンクを貼る -->
                     <p v-if="!checkingStock && availability" class="mt-4 text-xs text-gray-500 text-right" data-testid="calil-credit">
                         図書館の蔵書情報:
-                        <a :href="calilBookUrl(selectedBook.isbn)" class="text-blue-700 underline underline-offset-2">カーリル</a>
+                        <a :href="calilBookUrl(selectedBook.isbn)" class="section-link underline underline-offset-2">カーリル</a>
                     </p>
                 </div>
             </div>
@@ -479,17 +475,17 @@ const checkAvailability = async (book) => {
     <!-- 大学図書館（CiNii Books）の所蔵 -->
     <div v-if="uniBook" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="closeUniversity">
         <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col animate-fade-in-up">
-            <div class="p-4 border-b flex justify-between items-start bg-indigo-50 rounded-t-xl">
+            <div class="p-4 border-b flex justify-between items-start section-header rounded-t-xl">
                 <div>
-                    <p class="text-xs text-indigo-600 font-bold">大学図書館の所蔵（CiNii Books）</p>
-                    <h3 class="font-bold text-lg leading-tight line-clamp-2">{{ uniBook.title }}</h3>
+                    <p class="text-xs section-ink font-bold">大学図書館の所蔵（CiNii Books）</p>
+                    <h3 class="font-bold text-lg section-ink leading-tight line-clamp-2">{{ uniBook.title }}</h3>
                 </div>
                 <button @click="closeUniversity" class="text-gray-400 hover:text-gray-600 ml-4" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4">
                 <div v-if="uniLoading" class="flex flex-col items-center justify-center py-8">
-                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500 mb-2"></div>
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 section-spinner mb-2"></div>
                     <p class="text-gray-500">大学図書館の所蔵を確認中...</p>
                 </div>
 
@@ -500,14 +496,14 @@ const checkAvailability = async (book) => {
                 <div v-else>
                     <div class="flex gap-4 items-start mb-4">
                         <div class="flex-1 text-sm text-gray-600 space-y-1">
-                            <p>全国 <span class="font-bold text-indigo-700 text-lg">{{ uniRecord.owner_count ?? '-' }}</span> の大学図書館などが所蔵しています。</p>
+                            <p>全国 <span class="font-bold section-ink text-lg">{{ uniRecord.owner_count ?? '-' }}</span> の大学図書館などが所蔵しています。</p>
                             <p><span class="font-bold">{{ userPref }}</span> の所蔵館: {{ uniHolders.length }} 館</p>
                             <p class="text-xs text-gray-400">利用条件（学外者の利用可否など）は各図書館のWebサイトでご確認ください。</p>
                         </div>
                         <!-- CiNii のページの QR とリンク（リンクを押すと ExternalLinkQr の大きな QR が出る） -->
                         <div v-if="uniRecord.url" class="text-center flex-shrink-0">
                             <QrCode :url="uniRecord.url" :size="96" alt="CiNii Books のページのQRコード" />
-                            <a :href="uniRecord.url" class="text-xs text-blue-700 underline underline-offset-2">CiNii Books のページ</a>
+                            <a :href="uniRecord.url" class="text-xs section-link underline underline-offset-2">CiNii Books のページ</a>
                         </div>
                     </div>
 
@@ -515,7 +511,7 @@ const checkAvailability = async (book) => {
                         {{ userPref }}内の大学図書館では所蔵が見つかりませんでした。
                     </div>
                     <div v-else class="space-y-2">
-                        <div v-for="lib in uniHolders" :key="lib.fano" class="p-3 bg-gray-50 rounded-sm border border-gray-100">
+                        <div v-for="lib in uniHolders" :key="lib.fano" class="p-3 section-page rounded-sm border section-border">
                             <p class="font-medium text-gray-800">{{ lib.name }}</p>
                             <p v-if="lib.address" class="text-xs text-gray-500">〒{{ lib.postal_code }} {{ lib.address }}</p>
                         </div>

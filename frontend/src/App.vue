@@ -53,10 +53,11 @@ import { api } from './services/api';
 import { getDisplaySender } from './services/displayChannel';
 
 // コンポーネント
-import MainApp from './components/MainApp.vue';
 import Login from './components/Login.vue';
-import SecondaryDisplay from './components/SecondaryDisplay.vue';
 import ExternalLinkQr from './components/ExternalLinkQr.vue';
+
+const MainApp = defineAsyncComponent(() => import('./components/MainApp.vue'));
+const SecondaryDisplay = defineAsyncComponent(() => import('./components/SecondaryDisplay.vue'));
 // デバッグ画面は mermaid を含んで大きいので、開いたときだけ読み込む（端末画面の読み込みを重くしない）
 const DebugView = defineAsyncComponent(() => import('./components/DebugView.vue'));
 

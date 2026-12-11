@@ -237,45 +237,40 @@ def rakuten_search_books_random(keywords: list[str], count: int = 30) -> list[di
         "outOfStockFlag": 1,     # 品切れも含める
     }
 
-    try:
-        response = rakuten_get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers, params)
-        response.raise_for_status()
-        data = response.json()
-        json_data = data.get("Items", [])
-        # 件数が少ないときに原因を追えるよう、楽天の総件数と返った件数をログに出す
-        logger.info("[Rakuten] book search %r: count=%s items=%d", keyword_str, data.get("count"), len(json_data))
+    response = rakuten_get(RAKUTEN_BOOKTOTAL_ENDPOINT, headers, params)
+    response.raise_for_status()
+    data = response.json()
+    json_data = data.get("Items", [])
+    # 件数が少ないときに原因を追えるよう、楽天の総件数と返った件数をログに出す
+    logger.info("[Rakuten] book search %r: count=%s items=%d", keyword_str, data.get("count"), len(json_data))
 
-        book_list = []
-        for item in json_data:
-            # バーゲン本など、ISBN の欄が ISBN でない商品は除く（図書館の蔵書確認もできないため）
-            if not is_book_isbn(item.get("isbn")):
-                continue
-            # 必要な情報を安全に取り出す
-            # Vue側で表示しやすいキー名に変換しておく
-            medium_image_url = item.get("mediumImageUrl", "").replace("?_ex=120x120", "?_ex=200x200")
-            
-            book_info = {
-                "title": item.get("title", ""),
-                "author": item.get("author", ""), # 文字列のまま
-                "publisher": item.get("publisherName", ""),
-                "published_date": item.get("salesDate", ""),
-                "isbn": item.get("isbn", ""),
-                "price": item.get("itemPrice", 0),
-                "description": item.get("itemCaption", ""),
-                "url": item.get("itemUrl", ""),
-                "mediumImageUrl": medium_image_url, 
-                "largeImageUrl": item.get("largeImageUrl", "")
-            }
-            book_list.append(book_info)
+    book_list = []
+    for item in json_data:
+        # バーゲン本など、ISBN の欄が ISBN でない商品は除く（図書館の蔵書確認もできないため）
+        if not is_book_isbn(item.get("isbn")):
+            continue
+        # 必要な情報を安全に取り出す
+        # Vue側で表示しやすいキー名に変換しておく
+        medium_image_url = item.get("mediumImageUrl", "").replace("?_ex=120x120", "?_ex=200x200")
 
-        # ランダムにシャッフル！
-        random.shuffle(book_list)
+        book_info = {
+            "title": item.get("title", ""),
+            "author": item.get("author", ""), # 文字列のまま
+            "publisher": item.get("publisherName", ""),
+            "published_date": item.get("salesDate", ""),
+            "isbn": item.get("isbn", ""),
+            "price": item.get("itemPrice", 0),
+            "description": item.get("itemCaption", ""),
+            "url": item.get("itemUrl", ""),
+            "mediumImageUrl": medium_image_url,
+            "largeImageUrl": item.get("largeImageUrl", "")
+        }
+        book_list.append(book_info)
 
-        return book_list
+    # ランダムにシャッフル！
+    random.shuffle(book_list)
 
-    except Exception as e:
-        print(f"[ERROR] Rakuten random search failed: {e}")
-        return []
+    return book_list
 
 if __name__ == "__main__":
     books = rakuten_search_books(["Rust", "プログラミング"])

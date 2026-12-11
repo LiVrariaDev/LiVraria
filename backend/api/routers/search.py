@@ -60,8 +60,12 @@ def search_books_endpoint(q: str, semantic: bool = False):
 	try:
 		return search_books_random(keywords)
 	except Exception as e:
-		logger.error(f"[ERROR] Rakuten book search failed: {e}")
-		raise HTTPException(status_code=502, detail="Book search failed")
+		response = getattr(e, "response", None)
+		if response is not None:
+			logger.warning("Rakuten book search failed with HTTP %s", response.status_code)
+		else:
+			logger.warning("Rakuten book search failed: %s", type(e).__name__)
+		raise HTTPException(status_code=502, detail="Book search failed") from None
 
 
 # 都道府県の図書館（館単位）の上限。画面はシステム（○○市立図書館）単位で選ぶので、
