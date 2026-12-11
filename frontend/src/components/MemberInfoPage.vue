@@ -1,49 +1,52 @@
 <template>
-  <div class="w-full h-full bg-slate-50 flex flex-col">
+  <div data-theme="member" class="section-page w-full h-full flex flex-col">
     <!-- ヘッダー -->
-    <header class="bg-white/90 backdrop-blur border-b border-slate-200 p-4 px-8 flex justify-between items-center shadow-sm">
+    <header class="section-header border-b p-4 px-8 flex justify-between items-center shadow-sm">
       <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-bold text-lg shadow">
+        <div class="w-10 h-10 section-primary rounded-full flex items-center justify-center font-bold text-lg shadow">
           M
         </div>
-        <h1 class="text-xl font-bold text-slate-700">会員情報</h1>
+        <h1 class="text-xl font-bold section-ink">会員情報</h1>
       </div>
-      <button @click="goBack" class="flex items-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-lg transition-colors">
+      <button @click="goBack" class="flex items-center section-secondary font-semibold py-2 px-4 rounded-lg transition-colors">
         <span>戻る</span>
       </button>
     </header>
 
     <!-- タブナビゲーション -->
-    <div class="bg-white border-b border-slate-200 px-8 flex space-x-1">
+    <div class="bg-white border-b section-border px-8 flex space-x-1">
       <button
         @click="currentTab = 'card'"
+        :aria-pressed="currentTab === 'card'"
         :class="[
-          'px-6 py-4 font-semibold transition-colors border-b-2 transition-colors',
+          'section-tab px-6 py-4 font-semibold transition-colors border-b-2',
           currentTab === 'card'
-            ? 'text-purple-600 border-purple-600'
-            : 'text-slate-600 border-transparent hover:text-slate-700'
+            ? 'section-ink'
+            : 'text-slate-600 border-transparent'
         ]"
       >
         カード登録・編集
       </button>
       <button
         @click="currentTab = 'profile'"
+        :aria-pressed="currentTab === 'profile'"
         :class="[
-          'px-6 py-4 font-semibold transition-colors border-b-2 transition-colors',
+          'section-tab px-6 py-4 font-semibold transition-colors border-b-2',
           currentTab === 'profile'
-            ? 'text-purple-600 border-purple-600'
-            : 'text-slate-600 border-transparent hover:text-slate-700'
+            ? 'section-ink'
+            : 'text-slate-600 border-transparent'
         ]"
       >
         基本情報変更
       </button>
       <button
         @click="currentTab = 'credits'"
+        :aria-pressed="currentTab === 'credits'"
         :class="[
-          'px-6 py-4 font-semibold transition-colors border-b-2 transition-colors',
+          'section-tab px-6 py-4 font-semibold transition-colors border-b-2',
           currentTab === 'credits'
-            ? 'text-purple-600 border-purple-600'
-            : 'text-slate-600 border-transparent hover:text-slate-700'
+            ? 'section-ink'
+            : 'text-slate-600 border-transparent'
         ]"
       >
         利用している外部サービス
@@ -64,8 +67,8 @@
 
       <!-- 利用している外部サービス（各 API の利用条件にもとづく表示） -->
       <div v-show="currentTab === 'credits'" class="p-8">
-        <div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <h2 class="text-lg font-bold text-slate-700 mb-4">利用している外部サービス</h2>
+        <div class="max-w-2xl mx-auto bg-white rounded-xl border section-border shadow-sm p-6">
+          <h2 class="text-lg font-bold section-ink mb-4">利用している外部サービス</h2>
           <ul class="divide-y divide-slate-100">
             <li v-for="service in externalServices" :key="service.name" class="py-3">
               <div class="font-semibold text-slate-700">{{ service.name }}</div>

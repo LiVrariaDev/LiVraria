@@ -3,24 +3,24 @@
     <!-- 登録状態に応じた表示 -->
     <div v-if="!registeredCard" class="space-y-6">
       <!-- 新規登録モード -->
-      <div class="bg-white rounded-2xl shadow-md p-8 border-2 border-purple-100">
-        <h2 class="text-2xl font-bold text-slate-700 mb-6">
+      <div class="bg-white rounded-2xl shadow-md p-8 border-2 section-border">
+        <h2 class="text-2xl font-bold section-ink mb-6">
           NFCカードを登録する
         </h2>
 
         <div class="space-y-6">
           <!-- 方法1: NFC読み取り -->
-          <div class="bg-purple-50 border-2 border-purple-200 rounded-xl p-6">
-            <h3 class="text-lg font-bold text-purple-700 mb-4">NFCカードをリーダーにかざす</h3>
+          <div class="section-soft border-2 section-border rounded-xl p-6">
+            <h3 class="text-lg font-bold section-ink mb-4">NFCカードをリーダーにかざす</h3>
             <button
               @click="startNfcReading"
               :disabled="isReadingNfc"
-              class="w-full bg-purple-600 text-white font-bold py-4 rounded-lg hover:bg-purple-700 disabled:bg-gray-400 transition-colors"
+              class="w-full section-primary font-bold py-4 rounded-lg transition-colors"
             >
               <span v-if="!isReadingNfc" class="text-xl">NFC読み取り開始</span>
               <span v-else class="text-xl animate-pulse">読み取り中...</span>
             </button>
-            <p class="text-sm text-purple-600 mt-3 text-center">タイムアウト: 30秒</p>
+            <p class="text-sm section-ink mt-3 text-center">タイムアウト: 30秒</p>
           </div>
 
           <!-- または -->
@@ -31,18 +31,18 @@
           </div>
 
           <!-- 方法2: 手動入力 -->
-          <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-6">
+          <div class="section-page border-2 section-border rounded-xl p-6">
             <h3 class="text-lg font-bold text-slate-700 mb-4">NFCカードIDを手動で入力</h3>
             <input
               type="text"
               v-model="manualCardId"
               placeholder="例: 0123456789ABCDEF"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+              class="w-full bg-white border section-field rounded-lg py-3 px-4 transition-all"
               @keydown.enter="registerCardManual"
             />
             <button
               @click="registerCardManual"
-              class="w-full mt-4 bg-slate-600 text-white font-bold py-3 rounded-lg hover:bg-slate-700 transition-colors"
+              class="w-full mt-4 section-secondary font-bold py-3 rounded-lg transition-colors"
             >
               登録
             </button>
@@ -60,12 +60,12 @@
     <!-- カード登録済みモード -->
     <div v-else class="space-y-6">
       <!-- 現在のカード情報 -->
-      <div class="bg-white rounded-2xl shadow-md p-8 border-2 border-purple-100">
-        <h2 class="text-2xl font-bold text-slate-700 mb-6">
+      <div class="bg-white rounded-2xl shadow-md p-8 border-2 section-border">
+        <h2 class="text-2xl font-bold section-ink mb-6">
           登録済みのカード
         </h2>
 
-        <div class="bg-purple-50 rounded-xl p-6 mb-6">
+        <div class="section-soft rounded-xl p-6 mb-6">
           <div class="flex items-center space-x-4">
             <div>
               <p class="text-sm text-slate-600">カードID</p>
@@ -85,7 +85,7 @@
         <div class="flex space-x-4">
           <button
             @click="changeCard"
-            class="flex-1 bg-purple-600 text-white font-bold py-3 rounded-lg hover:bg-purple-700 transition-colors"
+            class="flex-1 section-primary font-bold py-3 rounded-lg transition-colors"
           >
             カードを変更する
           </button>
@@ -99,19 +99,19 @@
       </div>
 
       <!-- 新規カード登録フォーム（変更時）-->
-      <div v-if="isChangingCard" class="bg-white rounded-2xl shadow-md p-8 border-2 border-orange-100">
-        <h2 class="text-2xl font-bold text-slate-700 mb-6">
+      <div v-if="isChangingCard" class="bg-white rounded-2xl shadow-md p-8 border-2 section-border">
+        <h2 class="text-2xl font-bold section-ink mb-6">
           カードを変更する
         </h2>
 
         <div class="space-y-6">
           <!-- 方法1: NFC読み取り -->
-          <div class="bg-orange-50 border-2 border-orange-200 rounded-xl p-6">
-            <h3 class="text-lg font-bold text-orange-700 mb-4">新しいNFCカードをリーダーにかざす</h3>
+          <div class="section-soft border-2 section-border rounded-xl p-6">
+            <h3 class="text-lg font-bold section-ink mb-4">新しいNFCカードをリーダーにかざす</h3>
             <button
               @click="startNfcReadingForChange"
               :disabled="isReadingNfc"
-              class="w-full bg-orange-600 text-white font-bold py-4 rounded-lg hover:bg-orange-700 disabled:bg-gray-400 transition-colors"
+              class="w-full section-primary font-bold py-4 rounded-lg transition-colors"
             >
               <span v-if="!isReadingNfc" class="text-xl">NFC読み取り開始</span>
               <span v-else class="text-xl animate-pulse">読み取り中...</span>
@@ -126,19 +126,19 @@
           </div>
 
           <!-- 方法2: 手動入力 -->
-          <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-6">
+          <div class="section-page border-2 section-border rounded-xl p-6">
             <h3 class="text-lg font-bold text-slate-700 mb-4">新しいNFCカードIDを入力</h3>
             <input
               type="text"
               v-model="newCardId"
               placeholder="例: FEDCBA9876543210"
-              class="w-full bg-white border border-slate-300 rounded-lg py-3 px-4 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
+              class="w-full bg-white border section-field rounded-lg py-3 px-4 transition-all"
               @keydown.enter="confirmCardChange"
             />
             <button
               @click="confirmCardChange"
               :disabled="isSaving"
-              class="w-full mt-4 bg-orange-600 text-white font-bold py-3 rounded-lg hover:bg-orange-700 disabled:bg-gray-400 transition-colors"
+              class="w-full mt-4 section-primary font-bold py-3 rounded-lg transition-colors"
             >
               <span v-if="!isSaving">変更を確定</span>
               <span v-else>⏳ 処理中...</span>
@@ -148,7 +148,7 @@
           <!-- キャンセル -->
           <button
             @click="cancelCardChange"
-            class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-lg transition-colors"
+            class="w-full section-secondary font-bold py-3 rounded-lg transition-colors"
           >
             キャンセル
           </button>
