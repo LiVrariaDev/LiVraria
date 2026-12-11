@@ -116,7 +116,7 @@
         <div v-if="currentPage === 'search_mode'" data-theme="search" class="section-page flex flex-col h-screen">
             <header class="section-header border-b p-4 px-8 flex justify-between items-center shadow-xs z-20">
                 <div class="flex items-center space-x-3">
-                    <h1 class="text-xl font-bold section-ink">蔵書検索</h1>
+                    <h1 class="text-xl font-bold section-ink">書籍検索</h1>
                 </div>
                 <div class="flex space-x-3">
                     <button @click="currentPage = 'home'" class="section-return section-secondary font-semibold rounded-lg transition-colors">
