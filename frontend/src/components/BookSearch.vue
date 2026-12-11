@@ -295,10 +295,6 @@ const checkAvailability = async (book) => {
 
 <template>
   <div class="p-6 max-w-4xl mx-auto">
-    <h1 class="text-3xl font-bold mb-6 section-ink flex items-center gap-2">
-        蔵書検索
-    </h1>
-
     <div class="bg-white p-6 rounded-lg shadow-md border section-border mb-8">
         <div class="flex gap-2 mb-4">
             <input 

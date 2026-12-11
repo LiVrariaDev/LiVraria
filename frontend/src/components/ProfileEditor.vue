@@ -28,7 +28,7 @@
             v-model="formData.name"
             placeholder="例: 太郎"
             required
-            class="w-full section-page section-field border rounded-lg py-3 px-4 transition-all"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-all"
           />
           <p class="text-xs text-slate-500 mt-1">AIとの会話の中で親しみを込めて呼びかけられます</p>
         </div>
@@ -65,7 +65,7 @@
             min="0"
             max="150"
             required
-            class="w-full section-page section-field border rounded-lg py-3 px-4 transition-all"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-all"
           />
         </div>
 
@@ -77,7 +77,7 @@
           <div class="relative">
             <select
               v-model="formData.live_pref"
-              class="w-full section-page section-field border rounded-lg py-3 px-4 appearance-none transition-all"
+              class="w-full bg-white section-field border rounded-lg py-3 px-4 appearance-none transition-all"
             >
               <option value="" disabled>選択してください</option>
               <option v-for="pref in PREFECTURES" :key="pref" :value="pref">
@@ -99,7 +99,7 @@
             type="text"
             v-model="formData.live_city"
             placeholder="例: 渋谷区"
-            class="w-full section-page section-field border rounded-lg py-3 px-4 transition-all"
+            class="w-full bg-white section-field border rounded-lg py-3 px-4 transition-all"
           />
         </div>
 

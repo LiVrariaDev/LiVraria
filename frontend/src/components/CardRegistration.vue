@@ -31,7 +31,7 @@
           </div>
 
           <!-- 方法2: 手動入力 -->
-          <div class="section-page border-2 section-border rounded-xl p-6">
+          <div class="bg-white border-2 section-border rounded-xl p-6">
             <h3 class="text-lg font-bold text-slate-700 mb-4">NFCカードIDを手動で入力</h3>
             <input
               type="text"
@@ -126,7 +126,7 @@
           </div>
 
           <!-- 方法2: 手動入力 -->
-          <div class="section-page border-2 section-border rounded-xl p-6">
+          <div class="bg-white border-2 section-border rounded-xl p-6">
             <h3 class="text-lg font-bold text-slate-700 mb-4">新しいNFCカードIDを入力</h3>
             <input
               type="text"

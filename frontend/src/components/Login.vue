@@ -1,6 +1,6 @@
 <template>
-  <main data-theme="login" class="section-page flex min-h-screen items-center justify-center px-4 py-8 font-sans">
-    <section class="login-panel w-full max-w-lg rounded-2xl border border-t-4 bg-white px-6 py-7 sm:px-8"
+  <main data-theme="login" class="login-page flex min-h-screen items-center justify-center px-4 py-8 font-sans">
+    <section class="login-panel w-full max-w-lg rounded-2xl bg-white px-6 py-7 sm:px-8"
              aria-labelledby="login-wordmark">
       <!-- ヘッダー -->
       <div class="text-center mb-8">

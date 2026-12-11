@@ -8,8 +8,8 @@
         </div>
         <h1 class="text-xl font-bold section-ink">会員情報</h1>
       </div>
-      <button @click="goBack" class="flex items-center section-secondary font-semibold py-2 px-4 rounded-lg transition-colors">
-        <span>戻る</span>
+      <button @click="goBack" class="section-return section-secondary font-semibold rounded-lg transition-colors">
+        <span>ホームへ</span>
       </button>
     </header>
 

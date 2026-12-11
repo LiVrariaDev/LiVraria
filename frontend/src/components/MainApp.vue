@@ -2,22 +2,21 @@
     <div class="w-screen h-screen font-sans text-gray-800 bg-[#0B1026] overflow-hidden">
 
         <!-- ===== ホームページ表示 ===== -->
-        <div v-if="currentPage === 'home'" class="relative flex flex-col w-full h-full overflow-auto select-none">
+        <div v-if="currentPage === 'home'" class="relative flex flex-col w-full h-full overflow-hidden select-none">
             <!-- 背景画像エリア -->
             <div class="home-backdrop absolute inset-0 z-0 bg-cover bg-center">
             </div>
 
             <!-- メインコンテンツエリア -->
-            <!-- 修正: pt-[0.5vh] で少し余白を追加 -->
-            <div class="relative z-10 flex-grow flex flex-col items-center w-full px-8 pt-[2vh] pb-[10vh]">
+            <div class="relative z-10 flex min-h-0 flex-1 flex-col items-center overflow-y-auto w-full px-8 pt-[1vh] pb-[2vh]">
 
                 <!-- タイトル -->
-                <h1 class="home-title font-black tracking-tighter mb-[2vh] leading-none">
+                <h1 class="home-title shrink-0 font-black tracking-tighter leading-none">
                     <span class="home-title-gradient">LiVraria</span>
                 </h1>
                 
                 <!-- ステータス表示エリア (ボタンの直上に配置) -->
-                <div class="mb-[1vh] flex items-center justify-center w-full min-h-[1vh]">
+                <div class="mt-auto mb-[1vh] flex shrink-0 items-center justify-center w-full min-h-[1vh]">
                     <transition name="fade" mode="out-in">
                         <div v-if="isRecording" class="flex items-center space-x-[1vw] bg-black/60 px-[2vw] py-[1vh] rounded-full border border-red-500/50 backdrop-blur-md animate-pulse">
                             <div class="w-[2vh] h-[2vh] bg-red-500 rounded-full animate-ping"></div>
@@ -30,10 +29,8 @@
                     </transition>
                 </div>
 
-                <!-- ボタンエリア (2x2 グリッド) -->
-                <!-- ボタンエリア (左右分割レイアウト) -->
-                <!-- 全体高さ: 右側のボタン(32vh) * 2 + 隙間(4vh) = 68vh -->
-                <div class="flex gap-x-[2vw] w-[85vw] h-[68vh]">
+                <!-- ボタンエリア -->
+                <div class="mb-auto flex shrink-0 gap-x-[2vw] w-[82vw] h-[59vh]">
                     
                     <!-- 左: 会話集中モード (デカいボタン) -->
                     <button @click="handleHomeButtonClick('focus_chat')" data-theme="conversation"
@@ -51,7 +48,7 @@
                     </button>
 
                     <!-- 右: 書籍検索 & 会員情報 (縦並び) -->
-                    <div class="flex flex-col gap-y-[4vh] flex-1 h-full">
+                    <div class="flex flex-col gap-y-[3vh] flex-1 h-full">
                         <!-- 上: 書籍検索 -->
                          <button @click="handleHomeButtonClick('search')" data-theme="search"
                             class="home-tile group relative overflow-hidden rounded-[2vw] flex flex-col items-center justify-center flex-1 w-full">
@@ -86,29 +83,29 @@
             </div>
 
             <!-- 下部: 入力とオプションエリア -->
-            <div class="home-toolbar absolute bottom-0 left-0 right-0 px-[1vw] flex items-center justify-between gap-[1vw] z-20 h-[12vh]">
-                <!-- 入力エリア: flex-1 で50%確保 -->
-                <div class="relative flex items-center flex-1">
-                    <button @click="toggleSpeechRecognition" aria-label="マイク" data-theme="conversation"
-                            class="mr-[1vw] p-[1vh] aspect-square rounded-full transition-colors"
+            <div class="home-toolbar relative z-20">
+                <form class="home-toolbar-form" data-theme="conversation" @submit.prevent="sendHomeMessage">
+                    <button type="button" @click="toggleSpeechRecognition" :aria-label="isRecording ? '録音を停止' : 'マイク'"
+                            :aria-pressed="isRecording" class="home-toolbar-control home-mic rounded-full transition-colors"
                             :class="isRecording ? 'bg-pink-600/80 text-white hover:bg-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)] animate-pulse border-pink-400/80' : 'section-secondary'">
                         <svg v-if="!isRecording" class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
                         <svg v-else class="w-[3vh] h-[3vh]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
                     </button>
 
-                    <input data-theme="conversation" type="text" v-model="userInput" @keydown.enter.prevent="sendHomeMessage"
+                    <input type="text" v-model="userInput" enterkeyhint="send" aria-label="AI司書へのメッセージ"
                            placeholder="AI司書に話しかける..."
-                           class="section-field w-full border rounded-full h-[9vh] px-[2vw] placeholder-slate-500 text-[1.5vw]">
-                </div>
+                           class="home-toolbar-input section-field border rounded-full px-4 placeholder-slate-500">
+                    <button type="submit" class="home-toolbar-control section-primary font-bold rounded-xl transition-colors"
+                            :disabled="isLoading || !userInput.trim()">送信</button>
+                </form>
 
-                <div class="flex space-x-[0.5vw] items-center justify-end flex-1">
-                     <button @click="toggleSpeech" data-theme="conversation" class="flex items-center px-[2.2vw] py-[2vh] section-secondary font-bold rounded-[1.2vw] transition-colors text-[1.4vw]" :aria-pressed="isSpeechEnabled">
-                        <span v-if="isSpeechEnabled">読み上げ ON</span>
-                        <span v-else>読み上げ OFF</span>
-                     </button>
-
-
-                    <button @click="logout" data-theme="conversation" class="flex items-center px-[2.2vw] py-[2vh] section-secondary font-bold rounded-[1.2vw] transition-colors text-[1.4vw]">
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="toggleSpeech" data-theme="conversation"
+                            class="home-toolbar-control section-secondary font-bold rounded-xl transition-colors" :aria-pressed="isSpeechEnabled">
+                        読み上げ {{ isSpeechEnabled ? 'ON' : 'OFF' }}
+                    </button>
+                    <button type="button" @click="logout" data-theme="conversation"
+                            class="home-toolbar-control section-secondary font-bold rounded-xl transition-colors">
                         ログアウト
                     </button>
                 </div>
@@ -122,7 +119,7 @@
                     <h1 class="text-xl font-bold section-ink">蔵書検索</h1>
                 </div>
                 <div class="flex space-x-3">
-                    <button @click="currentPage = 'home'" class="flex items-center section-secondary font-semibold py-2 px-4 rounded-lg transition-colors">
+                    <button @click="currentPage = 'home'" class="section-return section-secondary font-semibold rounded-lg transition-colors">
                         <span>ホームへ</span>
                     </button>
                 </div>
@@ -146,7 +143,7 @@
                     <h1 class="text-xl font-bold section-ink">会話集中モード</h1>
                 </div>
                 <div class="flex space-x-3">
-                    <button @click="currentPage = 'home'" class="flex items-center section-secondary font-semibold py-2 px-4 rounded-lg transition-colors">
+                    <button @click="currentPage = 'home'" class="section-return section-secondary font-semibold rounded-lg transition-colors">
                         <span>ホームへ</span>
                     </button>
                 </div>
@@ -486,6 +483,9 @@ const updateSuggestedBooks = (books) => {
 };
 
 const sendHomeMessage = async () => {
+    const message = userInput.value.trim();
+    if (!message || isLoading.value) return;
+
     const user = auth.currentUser;
     if (!user) {
         window.speechSynthesis.cancel();
@@ -494,7 +494,6 @@ const sendHomeMessage = async () => {
         sendMessageToSecondary(msg, 'neutral');
         return;
     }
-    const message = userInput.value;
     userInput.value = '';
     
     // 修正: 送信処理開始時に、現在の発話をキャンセルする

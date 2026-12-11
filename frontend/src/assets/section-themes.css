@@ -1,41 +1,45 @@
 :root {
   --logo-pink: #f9a8d4;
+  --logo-purple: #d8b4fe;
+  --logo-blue: #93c5fd;
 }
 
 [data-theme="conversation"] {
-  --section-accent: #3e6fac;
-  --section-fill: #e2edfd;
-  --section-icon: #648dcd;
-  --section-strong: #345e93;
-  --section-ink: #284c79;
-  --section-wash: #fbfdff;
-  --section-soft: #eef5fe;
-  --section-line: #d8e5f7;
-  --section-card-edge: #93c5fd;
+  --section-accent: #3e83ac;
+  --section-fill: #e2f2fd;
+  --section-icon: #64a0cd;
+  --section-strong: #346f93;
+  --section-ink: #285b79;
+  --section-wash: #fbfeff;
+  --section-soft: #eef8fe;
+  --section-line: #d8ebf7;
+  --section-card-edge: #93d8fd;
 }
 
 [data-theme="search"] {
-  --section-accent: #8059ad;
-  --section-fill: #efe4fa;
-  --section-icon: #9b74c3;
-  --section-strong: #69458f;
-  --section-ink: #583878;
-  --section-wash: #fefcff;
-  --section-soft: #f7effc;
-  --section-line: #e8dbf5;
-  --section-card-edge: #d8b4fe;
+  --section-accent: #6b59ad;
+  --section-fill: #eae4fa;
+  --section-icon: #8774c3;
+  --section-strong: #56458f;
+  --section-ink: #483878;
+  --section-wash: #fdfcff;
+  --section-soft: #f4effc;
+  --section-line: #e2dbf5;
+  --section-card-edge: #c6b4fe;
 }
 
 [data-theme="member"] {
-  --section-accent: color-mix(in srgb, var(--logo-pink) 60%, black);
-  --section-fill: color-mix(in srgb, var(--logo-pink) 41%, white);
-  --section-icon: color-mix(in srgb, var(--logo-pink) 74%, black);
-  --section-strong: color-mix(in srgb, var(--logo-pink) 55%, black);
-  --section-ink: color-mix(in srgb, var(--logo-pink) 49%, black);
-  --section-wash: color-mix(in srgb, var(--logo-pink) 5%, white);
-  --section-soft: color-mix(in srgb, var(--logo-pink) 21%, white);
-  --section-line: color-mix(in srgb, var(--logo-pink) 47%, white);
-  --section-card-edge: var(--logo-pink);
+  --member-pink: #f9a8e7;
+  --member-tint: color-mix(in srgb, var(--member-pink) 5%, white);
+  --section-accent: color-mix(in srgb, var(--member-pink) 60%, black);
+  --section-fill: color-mix(in srgb, var(--member-pink) 41%, white);
+  --section-icon: color-mix(in srgb, var(--member-pink) 74%, black);
+  --section-strong: color-mix(in srgb, var(--member-pink) 55%, black);
+  --section-ink: color-mix(in srgb, var(--member-pink) 49%, black);
+  --section-wash: var(--member-tint);
+  --section-soft: color-mix(in srgb, var(--member-pink) 21%, white);
+  --section-line: color-mix(in srgb, var(--member-pink) 47%, white);
+  --section-card-edge: var(--member-pink);
 }
 
 [data-theme="login"] {
@@ -48,26 +52,31 @@
   --section-line: #c9dfef;
 }
 
+.login-page {
+  background: linear-gradient(rgb(10 20 40 / 60%), rgb(10 20 40 / 60%)) center / cover,
+              url('/bg.jpg?v=2') center / cover #0b1026;
+}
+
 .login-panel {
-  border-color: var(--section-line);
-  border-top-color: var(--section-accent);
+  border: 1px solid var(--section-line);
+  border-top: 8px solid var(--section-accent);
   box-shadow: 0 10px 32px rgb(20 40 69 / 8%);
 }
 
 .home-backdrop {
   background-image: linear-gradient(180deg, rgb(18 26 38 / 50%), rgb(18 26 38 / 14%) 25%, rgb(18 26 38 / 8%) 68%, rgb(18 26 38 / 23%)), url('/bg.jpg?v=2');
-  filter: brightness(1.17) saturate(.97);
+  filter: brightness(1.17) contrast(.76) saturate(.67);
 }
 
 .home-title {
-  font-size: clamp(2.35rem, 5.8vw, 5.25rem);
+  font-size: clamp(2.5rem, 6.6vw, 5.875rem);
   -webkit-text-stroke: 0.15vw white;
   filter: drop-shadow(0 2px 5px rgb(18 24 34 / 90%));
   font-family: 'Zen Maru Gothic', sans-serif;
 }
 
 .home-title-gradient {
-  background-image: linear-gradient(to bottom right, var(--logo-pink), #d8b4fe, #93c5fd);
+  background-image: linear-gradient(to bottom right, var(--logo-pink), var(--logo-purple), var(--logo-blue));
   background-clip: text;
   color: transparent;
 }
@@ -92,7 +101,44 @@
   border: 1px solid var(--section-line);
 }
 [data-theme="member"] .home-icon { background: var(--section-soft); }
-.home-toolbar { background: #fbfcfe; border-top: 1px solid #e0e5ed; }
+.home-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  min-height: 16vh;
+  padding: .65rem clamp(.75rem, 2vw, 1.5rem);
+  background: #fbfcfe;
+  border-top: 1px solid #e0e5ed;
+}
+.home-toolbar-form {
+  display: grid;
+  flex: 1 1 24rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+.home-toolbar-control,
+.home-toolbar-input {
+  min-height: 3.5rem;
+}
+.home-toolbar-control {
+  padding-inline: .85rem;
+  white-space: nowrap;
+}
+.home-mic {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  padding: 0;
+}
+.home-mic svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
 .home-toolbar .section-field { color: #25354d; background: #fff; border-color: #cad5e5; }
 .home-toolbar .section-secondary { color: #354561; background: #fff; border-color: #d2dbe7; }
 .home-toolbar .section-secondary:hover,
@@ -120,6 +166,16 @@
   border: 1px solid var(--section-line);
 }
 .section-secondary:hover:not(:disabled) { background: var(--section-soft); }
+.section-return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7.5rem;
+  min-height: 3.5rem;
+  padding-inline: 1rem;
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
 .section-field { border-color: var(--section-line); }
 .section-field:focus {
   outline: 2px solid var(--section-accent);
@@ -127,7 +183,11 @@
 }
 .section-choice { accent-color: var(--section-accent); }
 .section-selected { background: var(--section-soft); color: var(--section-ink); border-color: var(--section-accent); }
-.section-tab[aria-pressed="true"] { color: var(--section-ink); border-bottom-color: var(--section-accent); }
+[data-theme="member"] .section-tab[aria-pressed="true"] {
+  background: var(--member-tint);
+  color: var(--section-ink);
+  border-bottom-color: var(--section-accent);
+}
 .section-tab:not([aria-pressed="true"]):hover { color: var(--section-accent); }
 .section-spinner { border-bottom-color: var(--section-accent); }
 .section-outline { border-color: var(--section-accent); }
