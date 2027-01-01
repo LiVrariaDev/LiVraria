@@ -1,8 +1,8 @@
 # ============================================================================
 # Core Framework
 # ============================================================================
-fastapi==0.165.0
-uvicorn[standard]==0.54.0  # ASGI server (includes uvloop, httptools)
+fastapi==0.170.2
+uvicorn[standard]==0.58.0  # ASGI server (includes uvloop, httptools)
 pydantic==2.14.4  # Data validation
 
 # ============================================================================
@@ -14,10 +14,10 @@ firebase_admin==7.8.0  # Firebase Auth & Firestore
 # AI/LLM
 # ============================================================================
 # LangChain
-langchain-core==1.8.4  # LangChain core components
-langgraph==1.2.24  # LangGraph for stateful workflows
-langchain-google-genai==4.5.2  # LangChain Gemini integration
-langchain-ollama==1.1.0  # LangChain Ollama integration
+langchain-core==1.9.8  # LangChain core components
+langgraph==1.3.6  # LangGraph for stateful workflows
+langchain-google-genai==4.6.1  # LangChain Gemini integration
+langchain-ollama==1.2.0  # LangChain Ollama integration
 
 # ============================================================================
 # HTTP Communication
@@ -27,4 +27,4 @@ requests==2.34.2  # External API calls (Rakuten, CiNii, etc.)
 # ============================================================================
 # Utilities
 # ============================================================================
-python-dotenv==1.2.4  # Environment variable loading
+python-dotenv==1.2.5  # Environment variable loading
